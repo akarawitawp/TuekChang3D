@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>ตึกช่าง 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14191d;--panel:#20272d;--key:#343e46;--ink:#f3f5f6;--dim:#b4bfc7;--yel:#ffc917;--red:#dc2f2f;--go:#168a4c;--line:#46525b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "IBM Plex Sans Thai",Sarabun,Tahoma,sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:7px;min-height:44px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+select{font-size:16px}
+button:hover{background:#414d56}button:active{transform:translateY(1px)}
+button[aria-pressed=true]{background:#f3f5f6;color:#14191d;border-color:#f3f5f6}
+:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
+.hint{box-shadow:0 0 0 3px var(--yel)}
+h1,h2,p{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+main{position:relative;overflow:hidden;background:#8d9aa3}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#14191d;font-weight:600}
+.top{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:10px;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.top>*{pointer-events:auto}
+#guide{background:var(--panel);border-radius:10px;padding:12px 14px;width:min(400px,100%)}
+#guide h1{font-size:15px;font-weight:500;color:var(--dim)}
+#guide h2{font-size:19px;line-height:1.3;margin:2px 0 4px}
+#guide p{font-size:15px}
+#bar{height:5px;background:var(--key);border-radius:3px;margin-top:10px;overflow:hidden}#bar i{display:block;height:100%;background:var(--yel);transition:width .3s}
+.side{display:flex;flex-direction:column;gap:8px;align-items:flex-end;flex:none}
+.side div{display:flex;gap:6px}
+#dro{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:4px 24px;background:#0b0f12e8;border-radius:10px;padding:8px 16px;width:fit-content;max-width:calc(100% - 24px)}
+#dro div{font-size:13px;color:var(--dim)}
+#dro b{display:block;font-size:23px;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+#dro .bad b{color:#ff8f8f}#dro .good b{color:#7be3a6}
+#toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:var(--yel);color:#14191d;font-weight:600;padding:9px 16px;border-radius:8px;width:max-content;max-width:calc(100% - 32px);opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}#toast.err{background:var(--red);color:#fff}
+#card{position:fixed;inset:0;background:#0b0f12b0;display:none;place-items:center;padding:16px;overflow:auto;z-index:3}
+#card.on{display:grid}#card.low{background:none;place-items:end center;pointer-events:none}#card.low article{pointer-events:auto;width:min(620px,100%);padding:14px 18px}
+#card article{background:var(--panel);border-radius:12px;padding:20px;width:min(540px,100%);max-height:100%;overflow:auto}
+#card h2{font-size:24px;line-height:1.2;margin-bottom:8px}
+#card svg{width:100%;height:auto;display:block;background:#fff;border-radius:8px;margin:10px 0}
+#card dl{margin:10px 0;display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:16px}#card dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+#card .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pri{background:var(--yel)!important;color:#14191d;border-color:var(--yel);font-weight:600}
+@media(max-width:620px){#guide h1{display:none}#guide{padding:9px 11px}#guide h2{font-size:16px}#guide p{font-size:14px}.side button{padding:4px 9px;font-size:14px}.top{flex-direction:column;gap:6px;align-items:stretch}#guide{width:100%}.side{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:6px}#job{width:128px}#dro{gap:2px 14px;padding:6px 12px}#dro b{font-size:18px}#toast{bottom:112px}}
+#act{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);min-height:54px;padding:8px 22px;font-size:18px;width:max-content;max-width:calc(100% - 32px)}
+#act:active{transform:translate(-50%,1px)}
+#joy{position:absolute;left:20px;bottom:96px;width:124px;height:124px;border-radius:50%;background:#0b0f1266;border:2px solid #ffffff90;touch-action:none;display:none}
+#joy i{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#f3f5f6}
+#hud2{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;gap:6px 24px;background:#0b0f12e8;border-radius:10px;padding:8px 16px;font-size:13px;color:var(--dim)}
+#hud2 b{display:block;font-size:21px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+#hud2 .g{width:170px}#hud2 .g i{display:block;position:relative;height:16px;margin-top:5px;border-radius:4px;background:#8b2525;overflow:hidden}#hud2 .g u{position:absolute;top:0;bottom:0;background:#1c9a55}#hud2 .g em{position:absolute;top:0;bottom:0;width:5px;margin-left:-2px;background:#fff}
+#guide{position:relative;cursor:pointer;width:min(340px,100%);padding-right:36px}#guide #gx{position:absolute;right:4px;top:4px;width:28px;height:28px;min-width:0;min-height:0;padding:0;background:none;border:0;box-shadow:none}#gx::before{content:"";display:block;width:8px;height:8px;margin:auto;border:solid var(--dim);border-width:2px 0 0 2px;transform:translateY(2px) rotate(45deg)}
+#guide.mini{width:auto;max-width:min(230px,56vw);padding:6px 28px 7px 10px;border-radius:8px}#guide.mini h1{display:none}#guide.mini h2{font-size:14px;line-height:1.25;margin:0}#guide.mini p{font-size:12px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#guide.mini #bar{height:3px;margin-top:5px}#guide.mini #gx{right:0;top:0}#guide.mini #gx::before{transform:translateY(-2px) rotate(225deg)}@media(max-width:620px){#guide.mini{align-self:flex-start}}
+body:not(.walk) #fp{display:none}@media(hover:none){#ml{display:none}}body:not(.walk):not(.fk):not(.lf):not(.yd) #ml{display:none}.tr{pointer-events:none}.tr small{display:block;font-size:max(10px,.68em);font-weight:500;line-height:1.25;opacity:.82;white-space:normal}.tr small.gl{opacity:.7}#hud2 .tr small{font-size:10px}#toast .tr small{font-size:12px}html[lang^=zh] body.lf #hud2,html[lang^=zh] body.fk #hud2{top:142px}@media(max-width:860px){html[lang] body.lf #hud2,html[lang] body.fk #hud2{top:auto}}#lp{display:flex;flex-wrap:wrap;gap:6px;background:var(--panel);border-radius:10px;padding:8px;box-shadow:0 6px 24px #0008}#lp[hidden]{display:none}body.lf #hud2{left:auto;right:12px;bottom:auto;top:124px;width:290px;gap:2px 16px;padding:7px 12px}body.lf #hud2 b{font-size:15px;white-space:normal}body.lf #hud2 .g{width:150px}@media(max-width:860px){body.lf #hud2{top:auto;bottom:8px;right:8px;width:190px;padding:5px 10px}}
+body.fk #hud2{left:auto;right:12px;bottom:auto;top:124px;width:270px;gap:2px 16px;padding:7px 12px}body.fk #hud2 b{font-size:15px;white-space:normal}body.fk #hud2 .g{width:150px}body.fk #hud2>:nth-child(1),body.fk #hud2>:nth-child(3),body.fk #hud2>:nth-child(4){display:none}@media(max-width:860px){body.fk #hud2{top:auto;bottom:8px;right:8px;width:170px;padding:5px 10px}}
+body.tw #hud2{left:auto;right:12px;bottom:auto;top:72px}@media(max-width:860px){body.tw #hud2{display:none}}
+#board{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);border-radius:12px;padding:14px;width:min(640px,calc(100% - 24px));display:none}#board svg{width:100%;height:auto;display:block;border-radius:8px}#board p{margin:10px 0;font-size:16px}#board .btns{display:flex;flex-wrap:wrap;gap:8px}#board .btns button{flex:1 1 110px;font-size:17px}#board input{flex:2 1 120px;font:inherit;font-size:18px;min-height:44px;padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:#fff;color:#14191d}
+#board.side{left:auto;top:auto;right:12px;bottom:12px;transform:none;width:min(450px,calc(100% - 24px))}#board.side p{margin:8px 0}@media(max-width:860px){#board.side{bottom:84px}}
+#fade{position:absolute;inset:0;background:#0b0f12;opacity:0;pointer-events:none;transition:opacity .22s}#fade.on{opacity:1}
+#f2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#f2 button{user-select:none;-webkit-user-select:none;touch-action:none;min-width:48px}#f2 .go{background:var(--go);border-color:var(--go);color:#fff;font-weight:700}
+.stars{color:var(--yel);letter-spacing:2px;font-size:20px;white-space:nowrap}
+#card ul{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}#card li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;border-top:1px solid var(--line);padding-top:6px}#card li small{display:block;color:var(--dim);font-size:14px}
+body:not(.st) #f2,body:not(.st) #hud2,.st footer:not(#f2),.st #dro,.st #views,.st #act,.st #joy,body:not(.op) #job,body:not(.walk) #glv,body:not(.hasg) #glv{display:none!important}
+@media(max-width:620px){#hud2 .g{width:128px}#hud2 b{font-size:17px}#hud2{padding:6px 10px;gap:4px 14px}#f2{gap:6px;padding:8px}#board{top:58%}}
+.walk footer,.walk #dro,.walk #views,body:not(.walk) #act,body:not(.walk) #joy{display:none!important}
+@media(any-pointer:coarse){.walk #joy{display:block}}
+</style>
+<main>
+ <canvas id="c" aria-label="ภาพ 3 มิติของเครื่องกลึง ลากเพื่อหมุนกล้อง"></canvas>
+ <div id="load">กำลังเปิดโรงกลึง…</div>
+ <div class="top">
+  <section id="guide"><button id="gx" aria-label="ย่อหรือขยายคำแนะนำ"></button><div aria-live="polite"><h1 id="gj"></h1><h2 id="gt"></h2><p id="gp"></p></div><div id="bar"><i></i></div></section>
+  <div class="side">
+   <select id="job" aria-label="เลือกงาน"></select>
+   <div id="views"><button data-v="0">หน้างาน</button><button data-v="1">ทั้งเครื่อง</button><button data-v="2">บน</button></div>
+   <div><button id="fp" aria-pressed="false">บุคคลที่ 1 (V)</button><button id="ml" aria-pressed="true">กล้องตามเมาส์ (M)</button><button id="lg" data-notr aria-haspopup="true" aria-expanded="false">ภาษา: ไทย</button><button id="gl" data-notr aria-pressed="false">คำแปล EN</button></div><div id="lp" data-notr hidden><button data-l="th">ไทย</button><button data-l="en">English</button><button data-l="zp">中文 + pīnyīn</button><button data-l="zh">中文</button></div>
+   <div><button id="glv" aria-pressed="false">ถุงมือ (G)</button></div>
+   <div><button id="map">แผนที่</button><button id="snd" aria-pressed="false">เสียง</button><button id="re">เริ่มใหม่</button></div>
+  </div>
+ </div>
+ <div id="toast" role="status"></div>
+ <div id="dro">
+  <div id="dx">X (Ø มม.)<b></b></div><div id="dz">Z (มม.)<b></b></div><div id="dn">รอบ/นาที<b></b></div><div id="dv">Vc (ม./นาที)<b></b></div><div id="dl">แรงตัด<b></b></div>
+ </div>
+ <div id="joy" aria-label="คันโยกสำหรับเดิน"><i></i></div><button id="act" class="pri" hidden></button>
+ <div id="hud2"></div><div id="board"></div><div id="fade"></div>
+ <div id="card"><article></article></div>
+</main>
+
+<style>
+footer{background:var(--panel);border-top:3px solid #2f6ea5;padding:10px 12px 12px;display:grid;gap:10px 18px;grid-template-columns:minmax(0,1fr) auto;align-items:start}
+#acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mach{display:grid;gap:8px}
+.f{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim)}
+#go{background:var(--go);border-color:var(--go);font-weight:700}#stop{background:var(--red);border-color:var(--red);font-weight:700}
+#go,#stop{min-width:92px;color:#fff}
+.jog{display:grid;grid-template-columns:repeat(3,62px);grid-template-rows:repeat(2,46px);gap:6px}
+.jog button{padding:0;line-height:1.1;font-size:13px;user-select:none;-webkit-user-select:none;touch-action:none}
+.jog b{display:block;font-size:17px}
+#jx0{grid-column:2}#jz0{grid-column:1;grid-row:2}#jx1{grid-column:2;grid-row:2}#jz1{grid-column:3;grid-row:2}
+#sp{grid-column:1/-1}
+@media(max-width:620px){footer{gap:8px;padding:8px;grid-template-columns:auto minmax(0,1fr)}#acts{flex-wrap:nowrap;overflow-x:auto;padding:4px}#acts button{flex:none}.mach{display:contents}.mach .row{grid-column:1/-1;flex-wrap:nowrap;gap:6px}.mach .row>*{flex:0 1 auto;padding-inline:8px}.mach .row>.f{padding:0;flex:1 1 90px}#go,#stop{flex:1 1 auto!important}.mach .f span{display:none}.mach .f select{width:100%;padding:4px;font-size:16px}#go,#stop{min-width:0}.mach #spd{grid-column:1;flex-direction:column;align-items:stretch;gap:4px}#spd button{min-height:44px;width:84px}.jog{justify-self:center;align-self:center;grid-template-columns:repeat(3,minmax(0,76px));grid-template-rows:repeat(2,62px)}}
+</style>
+<footer>
+ <div id="acts">
+  <button id="leave">เดินออกจากเครื่อง (Q)</button><button id="mount">จับชิ้นงาน</button><button id="key">ถอดประแจหัวจับ</button>
+  <button id="z0">ตั้ง Z = 0</button><button id="meas">วัดขนาด</button><button id="x0">ตั้ง X = Ø ที่วัดได้</button><button id="ins">เปลี่ยนเม็ดมีด</button><button id="send">ถอดชิ้นงานไปส่ง</button>
+ </div>
+ <div class="mach">
+  <div class="row"><button id="go">เดินเครื่อง</button><button id="stop">หยุด</button><label class="f"><span>รอบ</span><select id="gear" aria-label="ความเร็วรอบ"></select></label></div>
+  <div class="row"><button id="auto" aria-pressed="false">ป้อนอัตโนมัติ</button><label class="f"><span>อัตราป้อน</span><select id="feed" aria-label="อัตราป้อน"><option value="0.1">0.1 มม./รอบ</option><option value="0.2" selected>0.2 มม./รอบ</option><option value="0.3">0.3 มม./รอบ</option></select></label><label class="f"><span>ตัวหยุดแคร่</span><select id="lim" aria-label="ตัวหยุดแคร่"></select></label><button id="fast" aria-pressed="false">เวลา ×4</button></div>
+  <div class="row" id="spd" role="group" aria-label="ความเร็วเลื่อนมือ"><button data-s="0">ละเอียด</button><button data-s="1">ปกติ</button><button data-s="2">เร็ว</button></div>
+ </div>
+ <div class="jog"><button id="jx0" aria-label="X เข้าหาชิ้นงาน"><b>▲</b>X เข้า</button><button id="jz0" aria-label="Z เข้าหาหัวจับ"><b>◀</b>Z ซ้าย</button><button id="jx1" aria-label="X ถอยออก"><b>▼</b>X ถอย</button><button id="jz1" aria-label="Z ออกจากหัวจับ"><b>▶</b>Z ขวา</button></div>
+</footer>
+<footer id="f2"></footer>
+
+<script src="lang.js"></script>
+<script src="i18n.js"></script>
+<script src="mdl.js"></script>
+<script src="model-man.js"></script>
+<script src="model-fork.js"></script><script src="model-m1.js"></script><script src="model-t5.js"></script><script src="model-e1.js"></script><script src="model-e6.js"></script><script src="model-v1.js"></script><script src="model-s1.js"></script>
+<script src="tools.js"></script>
+<script src="fork.js"></script>
+<script src="lifts.js"></script>
+<script src="cranes.js"></script>
+<script src="elec.js"></script>
+<script src="stations.js"></script>
+<script src="shop.js"></script>
+<script src="signs.js"></script>
+<script src="floor.js"></script>
+<script src="three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),T=window.THREE;
+// ---------- ข้อมูลงาน: แก้หรือเพิ่มงานได้ที่นี่ ----------
+// kc = แรงตัดจำเพาะ N/mm², vc = ช่วงความเร็วตัดที่ถือว่าเหมาะ (เม็ดมีดคาร์ไบด์, ค่าประมาณเพื่อการสอน)
+const JOBS=[
+ {n:'งาน 1: ปอกเพลาเหล็ก',mat:'เหล็กเหนียว',kc:2100,vc:[90,160],raw:0x4a4642,cut:0xdfe4e8,chip:0x6f86b8,sec:[{d:45,l:60}]},
+ {n:'งาน 2: บ่าสองชั้น',mat:'อะลูมิเนียม',kc:800,vc:[180,340],raw:0x9a9fa3,cut:0xf4f7f9,chip:0xe8edf0,sec:[{d:36,l:30},{d:45,l:60}]},
+ {n:'งาน 3: กลึงทองเหลือง',mat:'ทองเหลือง',kc:750,vc:[120,240],raw:0x7d6430,cut:0xf0c75a,chip:0xf0c75a,sec:[{d:40,l:40}]}
+];
+const GEARS=[70,115,190,300,460,755,1200,2000],DS=.25,LEN=100,N=LEN/DS+1,FMAX=1800;
+const JOG=[{x:.4,z:1,tx:.02,tz:.05},{x:2,z:2.5,tx:.1,tz:.25},{x:30,z:30,tx:1,tz:2}];
+const fresh=j=>({job:j,ppe:false,hat:false,eye:false,hasG:false,gv:false,mounted:false,key:false,gear:2,on:false,feed:.2,auto:false,fast:false,lim:10,spd:2,x:70,z:20,ox:1.37,oz:-3.4,xset:false,zset:false,
+ prof:Array(N).fill(25),ra:Array(N).fill(-1),pen:[],broken:false,step:0,meas:null,last:null,dead:false,mode:'walk',px:-400,pz:14,dir:Math.PI,carry:null,vcBad:false,cutLen:0});
+let S=fresh(0),rpm=0,force=0,dirty=true,held={},J=()=>JOBS[S.job];
+const vcAt=(d,n)=>Math.PI*d*n/1000;
+const curD=()=>{const i=Math.min(N-1,Math.max(0,Math.round(-S.z/DS)+8));return S.prof[i]*2||50};
+
+// ---------- จุดต่าง ๆ ที่เดินไปได้ (x,z = จุดยืน) ----------
+const ST={
+ ppe:{x:-19.2,z:8,n:'ตู้อุปกรณ์นิรภัย',a:()=>!S.hat?['ใส่หมวกนิรภัย',()=>{S.hat=true;toast('ใส่หมวกแล้ว 1/3')}]:!S.eye?['ใส่แว่นนิรภัย',()=>{S.eye=true;toast('ใส่แว่นแล้ว 2/3')}]:!S.hasG?['หยิบถุงมือมาใส่',()=>{S.hasG=S.gv=S.ppe=true;toast('ครบชุดแล้ว กด G เพื่อถอดหรือใส่ถุงมือ')}]:null},
+ rack:{x:-15,z:-2.6,n:'ชั้นวัสดุ',a:()=>S.mounted||S.carry==='work'?null:S.carry==='stock'?['วางชิ้นงานคืน',()=>S.carry=null]:S.carry?null:['หยิบ'+J().mat+' Ø50',()=>S.carry='stock']},
+ lathe:{x:.8,z:5.6,n:'เครื่องกลึง',a:()=>['ใช้เครื่องกลึง',()=>{P.q='lathe';if(gate('lathe'))enter('op')}]},
+ cart:{x:13.5,z:4.4,n:'รถเข็นเครื่องมือ',a:()=>S.carry==='key'?['เก็บประแจเข้าที่',()=>{S.carry=null;toast('เก็บประแจแล้ว')}]:null},
+ table:{x:18,z:13,n:'โต๊ะตรวจงาน',a:()=>S.carry==='work'?['ส่งงานให้ตรวจ',send]:null}
+};
+// สิ่งกีดขวาง [x0,z0,x1,z1]
+const WALL=[[-7.4,-2.4,9.2,3.4,14.5],[-18,-8.6,-12,-5,12.5],[-24,5.5,-21.6,10.5,14.5],[11.6,-.4,15.4,2.4,8],[14,7.4,22,11.2,8.5],[21,-8.6,26,2,10]];
+// โซน: ลานหน้าตึก / ชั้น 1 / ชั้น 2 วางห่างกันแกน X แล้วเดินทางด้วยประตูและลิฟต์
+const ZONE={out:{b:[-426,-6.5,-374,22],n:'ลานหน้าตึก'},f1:{b:[-22.5,-7.3,154,43],n:'ชั้น 1',fl:1,to:[-18,31]},f2:{b:[401.5,-7.3,610,43],n:'ชั้น 2',fl:2,to:[406,31]},f3:{b:[801.5,-7.3,1038,43],n:'ชั้น 3 แผนกไฟฟ้า',fl:3,to:[806,31]},f4:{b:[1201.5,-7.3,1428,43],n:'ชั้น 4 นิวเมติกและไฮดรอลิก',fl:4,to:[1206,31]},f5:{b:[1601.5,-7.3,1794,43],n:'ชั้น 5 ห้องเครื่องมือช่าง',fl:5,to:[1606,31]},f6:{b:[2001.5,-7.3,2302,43],n:'ชั้น 6 อิเล็กทรอนิกส์',fl:6,to:[2006,31]},f7:{b:[2403.5,25,2870,43],n:'ลานเครน ชั้น 1',fl:7,to:[2410,33]}};const FLN=f=>f===7?'1 (ลานเครน)':f;
+const zone=(x=S.px)=>x<-200?'out':x>2350?'f7':x>1900?'f6':x>1500?'f5':x>1100?'f4':x>700?'f3':x>300?'f2':'f1';
+const P={stars:{},q:'saw'};try{Object.assign(P,JSON.parse(localStorage.getItem('tuekchang')||'{}'))}catch{}
+const setLang=(l,g)=>{P.lang=l;P.gl=!!g;const zh=l==='zp'||l==='zh';I18N.set(zh?'zh':l,l==='zp',P.gl);$('lg').textContent={th:'ภาษา: ไทย',en:'Language: EN',zp:'语言: 中文 + pīnyīn',zh:'语言: 中文'}[l];$('gl').textContent=l==='th'?'คำแปล EN':'คำแปลไทย';$('gl').ariaPressed=P.gl;document.querySelectorAll('#lp button').forEach(b=>b.ariaPressed=b.dataset.l===l);I18N.apply();K.relang?.()};
+const save=()=>{try{localStorage.setItem('tuekchang',JSON.stringify(P))}catch{}};
+Object.assign(ST,{
+ door:{x:-400,z:-5,n:'ทางเข้าตึก',lab:[-400,19,-4],a:()=>['เข้าตึก',()=>tp(-18,17)]},
+ exit:{x:-20.5,z:17,n:'ประตูหน้า',lab:[-23.4,23,17],a:()=>['ออกไปหน้าตึก',()=>tp(-400,0)]},
+ lift1:{x:-20.5,z:31,n:'ลิฟต์ ชั้น 1',lift:1,lab:[-23.4,23.4,31],a:()=>['ใช้ลิฟต์',liftCard]},
+ lift2:{x:403.5,z:31,n:'ลิฟต์ ชั้น 2',lift:1,lab:[400.6,23.4,31],a:()=>['ใช้ลิฟต์',liftCard]},
+ gate:{x:151.5,z:33,n:'ประตูไปลานเครน',lab:[155,24,33],a:()=>['ไปลานเครน',()=>tp(2410,33)]},
+ lift7:{x:2405.5,z:33,n:'ประตูกลับเข้าอาคาร',lab:[2402.4,24,33],a:()=>['กลับเข้าอาคาร ชั้น 1',()=>tp(147,33)]},
+ lift6:{x:2003.5,z:31,n:'ลิฟต์ ชั้น 6',lift:1,lab:[2000.6,23.4,31],a:()=>['ใช้ลิฟต์',liftCard]},
+ lift5:{x:1603.5,z:31,n:'ลิฟต์ ชั้น 5',lift:1,lab:[1600.6,23.4,31],a:()=>['ใช้ลิฟต์',liftCard]},
+ lift4:{x:1203.5,z:31,n:'ลิฟต์ ชั้น 4',lift:1,lab:[1200.6,23.4,31],a:()=>['ใช้ลิฟต์',liftCard]},
+ lift3:{x:803.5,z:31,n:'ลิฟต์ ชั้น 3',lift:1,lab:[800.6,23.4,31],a:()=>['ใช้ลิฟต์',liftCard]}});
+function liftCard(){const z=zone();show(`<h2>ลิฟต์</h2><p>ตอนนี้อยู่${ZONE[z].n}</p><div class="btns" style="flex-direction:column">${[['f6','ชั้น 6: บัดกรีและวงจรอิเล็กทรอนิกส์'],['f5','ชั้น 5: ห้องเครื่องมือช่าง'],['f4','ชั้น 4: นิวเมติก ไฮดรอลิก และลอจิก'],['f3','ชั้น 3: ไฟฟ้าและมอเตอร์'],['f2','ชั้น 2: งานมือ เชื่อม และงานวัด'],['f1','ชั้น 1: เครื่องจักรและรถยก'],['f7','ลานเครน (ชั้น 1): เฮียบและเครน 6 แบบ']].map(f=>`<button data-lift="${f[0]}" ${f[0]===z?'disabled style="opacity:.45"':''} class="${ZONE[f[0]].fl===(INFO[P.q].fl)&&f[0]!==z?'pri':''}">${f[1]}</button>`).join('')}</div><div class="btns"><button data-a="ok">ปิด</button></div>`)}
+// กฎถุงมือ: 0 = ห้ามใส่ (เครื่องหมุนดึงถุงมือเข้าไปได้), 1 = ต้องใส่
+const GLOVE={saw:0,lathe:0,drill:0,mill:0,grind:0,weld:1,wire:1,volt:1,mot1:1,mot3:1};
+const gwhy=id=>GLOVE[id]===0&&S.gv?'ถอดถุงมือก่อน (กด G) เครื่องที่หมุนดึงถุงมือเข้าไปได้':GLOVE[id]===1&&!S.gv?`ใส่ถุงมือก่อน (กด G) ${id==='weld'?'กันความร้อนและสะเก็ดไฟ':'งานไฟฟ้าใช้ถุงมือฉนวน'}`:'';
+function gate(id,free){if(!S.ppe&&!free){toast('ต้องใส่หมวก แว่น และหยิบถุงมือก่อน ที่ตู้สีเหลือง ชั้น 1',true);return false}const w=gwhy(id);if(w){toast(w,true);return false}return true}
+function glove(){if(!S.hasG)return toast('ยังไม่มีถุงมือ หยิบได้ที่ตู้สีเหลือง ชั้น 1');S.gv=!S.gv;toast(S.gv?'ใส่ถุงมือแล้ว':'ถอดถุงมือแล้ว');ui()}
+let cur=null,HK={},STN=[];
+function tp(x,z){$('fade').className='on';setTimeout(()=>{S.px=x;S.pz=z;S.dir=0;view('walk',true);$('fade').className='';ui()},240)}
+$('lg').onclick=()=>{const o=$('lp').hidden;$('lp').hidden=!o;$('lg').ariaExpanded=o};$('lp').onclick=e=>{const l=e.target.dataset.l;if(!l)return;setLang(l,P.gl);save();$('lp').hidden=true;$('lg').ariaExpanded=false};$('gl').onclick=()=>{setLang(P.lang||'th',!P.gl);save()};
+const K={isCur:t=>cur===t&&S.mode==='st',toast:(m,e)=>toast(m,e),done:(n,rows,tip)=>finish(n,rows,tip),spark(){},dark(){},board:(h,c='')=>{$('board').innerHTML=h;$('board').className=c;$('board').style.display=h?'block':'none'}};
+setLang(['th','en','zp','zh'].includes(P.lang)?P.lang:'th',P.gl);
+STN=window.makeStations(K);
+const ORDER=['saw','lathe','drill','mill','tap','grind','weld','meas','mic','wire','volt','mot1','mot3','pneu','hyd','epn','logic','w30','twr','tpl','thm','tms','tpw','fmot','fpneu','safe','fork','xlift','boom','rcol','sold','sinsp','led','psu','npn','efix','hib','crn','ohc','spd','jib','gan'],INFO={lathe:{n:'เครื่องกลึง',fl:1,sign:'กลึงเพลาให้ได้พิกัด'}};
+STN.forEach(t=>{INFO[t.id]=t;ST[t.id]={x:t.x+t.sx,z:t.z+t.sz,n:t.n,lab:t.lab||[t.x,t.h+2.4,t.z],a:()=>['ใช้'+t.n,()=>openSt(t)]};WALL.push([t.x+t.box[0],t.z+t.box[1],t.x+t.box[2],t.z+t.box[3],t.h+.6])});
+const SHOP=window.makeShop({ST,INFO,ORDER,WALL,P,K,S:()=>S,toast:(m,e)=>toast(m,e),show:h=>show(h),hide:()=>hide(),save,award:(a,b)=>award(a,b),starN:n=>starN(n),starS:n=>starS(n),view:i=>view(i)});
+const starN=n=>n>=90?3:n>=75?2:n>=60?1:0,starS=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+function award(id,n){const was=ORDER.every(k=>P.stars[k]);if(n>(P.stars[id]||0))P.stars[id]=n;P.q=ORDER.find(k=>!P.stars[k])||id;save();return!was&&ORDER.every(k=>P.stars[k])}
+const CERT='<button class="pri" data-a="cert">รับใบรับรอง</button>';
+function finish(n,rows,tip){n=Math.max(0,Math.min(100,Math.round(n)));const s=starN(n),all=s&&award(cur.id,s);S.fin=true;HK={};SHOP.done(cur.id,n);
+ show(`<h2>${s?'ผ่าน':'ยังไม่ผ่าน'}: ${n} คะแนน</h2><p class="stars" role="img" aria-label="${s} ดาวจาก 3">${starS(s)}</p><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl><p>${tip}</p><div class="btns">${all?CERT:''}<button class="${all?'':'pri'}" data-a="${s?'sx':'sre'}">${s?'ไปสถานีต่อไป':'ลองอีกครั้ง'}</button><button data-a="${s?'sre':'sx'}">${s?'เล่นซ้ำ':'เดินออก'}</button></div>`)}
+function openSt(t){P.q=t.id;if(!gate(t.id,t.noppe))return;cur=t;S.fin=false;HK={};t.init();t.open?.();$('f2').innerHTML='<button data-c="_leave">เดินออก (Q)</button>'+t.panel();const tl=SHOP.tools(t.id);if(tl)t.order(tl);S.px=t.x+t.sx;S.pz=t.z+t.sz;S.dir=Math.PI;enter('st')}
+function leaveSt(force){if(!cur)return;if(!force&&cur.busy?.())return toast('หยุดเครื่องก่อนเดินออก ห้ามทิ้งเครื่องที่กำลังทำงาน',true);cur.close?.();cur=null;HK={};if(P.fp)K.face=1;enter('walk')}
+function mapCard(){const n=ORDER.reduce((a,k)=>a+(P.stars[k]||0),0);show(`<h2>แผนที่ตึกช่าง</h2><p>เก็บได้ ${n} จาก ${ORDER.length*3} ดาว ผ่านครบ ${ORDER.length} สถานีจะได้ใบรับรอง</p><ul><li><span>เคาน์เตอร์รับงาน<small>ชั้น 1 · ${INFO.shop.sign}</small></span><b>${P.money.toLocaleString('th-TH')} บาท</b><button class="pri" data-go="shop">ไปที่นี่</button></li>${ORDER.map((k,i)=>`<li><span>${i+1}. ${INFO[k].n}<small>ชั้น ${FLN(INFO[k].fl)} · ${INFO[k].sign}</small></span><span class="stars">${starS(P.stars[k]||0)}</span><button data-go="${k}">ไปที่นี่</button></li>`).join('')}</ul><div class="btns">${ORDER.every(k=>P.stars[k])?CERT:''}<button data-a="ok">ปิด</button></div>`)}
+function cert(){show(`<h2>ใบรับรองช่างฝึกหัด</h2><p>ผ่านครบทั้ง ${ORDER.length} สถานีของตึกช่าง 3D</p><p class="stars" style="font-size:34px;margin:14px 0">${ORDER.reduce((a,k)=>a+P.stars[k],0)} / ${ORDER.length*3} ★</p><p>รางวัลในเกมเท่านั้น การใช้เครื่องจริงต้องฝึกภาคปฏิบัติกับครูช่างก่อน</p><div class="btns"><button class="pri" data-a="ok">กลับไปที่ตึก</button></div>`)}
+// จุดหมายของวงแหวนเหลือง
+function goal(){const z=zone();if(z==='out')return ST.door;const F=ZONE[z].fl,g0=SHOP.goal(z,F);if(g0)return g0;const q=INFO[P.q],Lf=F===1&&q.fl===7?ST.gate:ST['lift'+F],L=S.carry||S.mounted?'lathe':P.q;if(!S.ppe&&!q.noppe)return F===1?ST.ppe:Lf;if(L==='lathe')return F===1?ST[STEPS[S.step].at||'lathe']:Lf;return F===q.fl?ST[P.q]:Lf}
+function gtext(){if(S.mode==='st'&&cur){const g=cur.guide();return[`สถานี ${ORDER.indexOf(cur.id)+1}: ${cur.n}`,...g]}
+ const tx=S.mode==='walk'&&zone()!=='out'&&SHOP.text();if(tx)return tx;const z=zone(),k=ORDER.filter(k=>P.stars[k]).length,g=goal(),h=SHOP.head()||`${ZONE[z].n} ผ่านแล้ว ${k} จาก ${ORDER.length} สถานี`;if(S.mode==='walk'){if(z==='out')return[h,'เดินเข้าตึกช่าง','W A S D เดิน, Shift วิ่ง, E ใช้หรือเปิด, ขยับเมาส์หันกล้อง',k/ORDER.length];
+  if(g===ST.ppe)return[h,`ใส่อุปกรณ์นิรภัยที่ตู้สีเหลือง ${+S.hat+ +S.eye+ +S.hasG}/3`,'หมวก แว่น และถุงมือ กด E ทีละชิ้น',k/ORDER.length];if(g===ST.gate||g===ST.lift7)return[h,g===ST.gate?'เดินไปประตูลานเครน สุดทางเดิน':!S.ppe&&!INFO[P.q].noppe?'กลับเข้าอาคารไปหยิบอุปกรณ์นิรภัย':'กลับเข้าอาคารก่อน','หรือกดแผนที่เพื่อเลือกสถานีอื่น',k/ORDER.length];if(g.lift)return[h,!S.ppe&&!INFO[P.q].noppe?'ใช้ลิฟต์ลงไปหยิบอุปกรณ์นิรภัยที่ชั้น 1':`ใช้ลิฟต์ไปชั้น ${S.carry||S.mounted?1:FLN(INFO[P.q].fl)} เพื่อไป${S.carry||S.mounted?'เครื่องกลึง':INFO[P.q].n}`,'หรือกดแผนที่เพื่อเลือกสถานีอื่น',k/ORDER.length];if(g===ST[P.q]&&P.q!=='lathe')return[h,`ไปที่${INFO[P.q].n}`,gwhy(P.q)||INFO[P.q].sign+' เดินตามวงแหวนสีเหลือง',k/ORDER.length]}
+ const s=STEPS[S.step];return[`${J().n} (${J().mat}) ขั้นที่ ${S.step+1} จาก ${STEPS.length}`,S.step===11?'กลึงให้ได้ขนาดตามแบบ':s.t,S.mode==='walk'&&s.at==='lathe'&&gwhy('lathe')||s.p(),S.step/(STEPS.length-1)]}
+function setG(){const g=gtext();[['gj',0],['gt',1],['gp',2]].forEach(([i,n])=>{{const e=$(i);if(e._g!==g[n]){e._g=g[n];e.textContent=g[n]}}});$('bar').firstElementChild.style.width=g[3]*100+'%'}
+const near1=()=>{let b=null,q=4;for(const k in ST){const d=Math.hypot(ST[k].x-S.px,ST[k].z-S.pz);if(d<q){q=d;b=ST[k]}}return SHOP.near(S.px,S.pz)||b};
+let moving=0,yaw=()=>0,turn=()=>{};const go={x:0,y:0},WK={};
+function walk(dt){let x=(WK.r?1:0)-(WK.l?1:0)+go.x,y=(WK.u?1:0)-(WK.d?1:0)+go.y;const m=Math.hypot(x,y);moving=0;if(m<.12||$('card').className)return;if(m>1){x/=m;y/=m}
+ const v=(WK.run?30:17)*SHOP.speed()*dt,a=yaw(),dx=(-Math.sin(a)*y+Math.cos(a)*x)*v,dz=(-Math.cos(a)*y-Math.sin(a)*x)*v,R=1.3,
+ B=ZONE[zone()].b,hit=(X,Z)=>X<B[0]||X>B[2]||Z<B[1]||Z>B[3]||WALL.some(w=>X>w[0]-R&&X<w[2]+R&&Z>w[1]-R&&Z<w[3]+R);
+ if(!hit(S.px+dx,S.pz))S.px+=dx;if(!hit(S.px,S.pz+dz))S.pz+=dz;
+ let t=Math.atan2(dx,dz)-S.dir;t=Math.atan2(Math.sin(t),Math.cos(t));S.dir+=t*Math.min(1,dt*12);moving=v/dt*Math.min(1,m);if(!P.fp)turn(x*dt*.9)}
+function enter(m){S.mode=m;for(const k in WK)delete WK[k];go.x=go.y=0;held={};if(m==='op'){S.px=ST.lathe.x;S.pz=ST.lathe.z;S.dir=Math.PI}ui();view(m==='op'?0:m)}
+function leave(){if(S.dead)return;if(S.on||rpm>30)return toast('หยุดเครื่องก่อนเดินออก ห้ามทิ้งเครื่องที่กำลังหมุน',true);enter('walk')}
+function act(){if(S.mode!=='walk'||$('card').className)return;const a=near1()?.a?.();if(a){a[1]();ui()}}
+
+// ---------- ข้อความ ----------
+let tt;function toast(m,err){const e=$('toast');e.textContent=m;e.className='on'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>e.className='',3800)}
+function pen(k,p,m){if(!S.pen.some(a=>a.k===k&&k!=='brk')){S.pen.push({k,p,m})}toast(m,true)}
+const f2=v=>v.toFixed(2);
+const secTxt=()=>J().sec.map(s=>`Ø${s.d} ยาว ${s.l} มม.`).join(' และ ');
+const STEPS=[
+ {t:'ใส่อุปกรณ์นิรภัยที่ตู้สีเหลือง',at:'ppe',p:()=>'W A S D เดิน, Shift วิ่ง, E หยิบหรือใช้, ลากเมาส์หันกล้อง เดินไปที่วงแหวนสีเหลือง',ok:()=>S.ppe},
+ {t:'หยิบชิ้นงานที่ชั้นวัสดุ',at:'rack',p:()=>`หยิบ${J().mat} Ø50 มาหนึ่งท่อน`,ok:()=>S.mounted||S.carry==='stock'},
+ {t:'นำชิ้นงานไปจับที่เครื่องกลึง',at:'lathe',p:()=>'กด E ที่เครื่อง แล้วกดจับชิ้นงาน ให้ยื่นออกมา 100 มม. และขันด้วยประแจ',b:'mount',ok:()=>S.mounted},
+ {t:'ถอดประแจออกจากหัวจับ',at:'lathe',p:()=>'ถ้าลืมไว้แล้วเดินเครื่อง ประแจจะปลิวใส่คน',b:'key',ok:()=>S.mounted&&!S.key},
+ {t:'เก็บประแจที่รถเข็นเครื่องมือ',at:'cart',p:()=>'เดินออกจากเครื่อง แล้วนำประแจไปเก็บที่รถเข็นสีแดงด้านขวาของเครื่อง',ok:()=>S.mounted&&!S.key&&S.carry!=='key'},
+ {t:'เลือกความเร็วรอบ',p:()=>`n = 1000 × Vc ÷ (π × 50) งานนี้ใช้ Vc ประมาณ ${J().vc[0]}–${J().vc[1]} ม./นาที เลือกรอบที่ใกล้ที่สุด`,b:'gear',ok:()=>okV(vcAt(50,GEARS[S.gear]))},
+ {t:'เดินเครื่อง',p:()=>'หัวจับต้องหมุนก่อนที่มีดจะแตะงาน',b:'go',ok:()=>S.on},
+ {t:'แตะหน้าชิ้นงาน แล้วตั้ง Z = 0',p:()=>'W/S เลื่อน X, A/D เลื่อน Z: เลื่อน X เข้าไปที่ประมาณ Ø40 เปลี่ยนเป็น “ละเอียด” แล้วเลื่อน Z ซ้ายจนเริ่มมีเศษ จากนั้นกดตั้ง Z = 0',b:'z0',ok:()=>S.zset},
+ {t:'กลึงผิวบาง ๆ ยาว 10 มม.',p:()=>'ถอย Z ขวาและ X ออกนอกงาน เลื่อน X เข้าให้กินผิวเล็กน้อย (DRO ราว 50–51) แล้วกดป้อนอัตโนมัติ',b:'auto',ok:()=>S.cutLen>=5},
+ {t:'ถอยเฉพาะ Z หยุดเครื่อง แล้ววัด',p:()=>'ห้ามขยับ X เพราะต้องใช้ตำแหน่งนี้ตั้งสเกล และห้ามวัดขณะงานหมุน',b:'meas',ok:()=>!!S.meas},
+ {t:'ตั้ง X ให้ตรงกับ Ø ที่วัดได้',p:()=>'จากนี้ค่า X บนจอจะเท่ากับขนาดจริงที่มีดกลึงได้',b:'x0',ok:()=>S.xset},
+ {t:'กลึงให้ได้ '+'',p:()=>`${secTxt()} ตั้งตัวหยุดแคร่ก่อนป้อน กินไม่เกิน 4 มม. (Ø) ต่อรอบ เหลือ 0.5 มม. ไว้เก็บผิวด้วยป้อน 0.1`,b:'auto',ok:()=>near()},
+ {t:'หยุดเครื่อง วัดซ้ำ แล้วถอดชิ้นงาน',p:()=>'พิกัดเผื่อ Ø ±0.10 มม. ความยาว ±0.5 มม. ถ้าได้ขนาดแล้วกดถอดชิ้นงานไปส่ง',b:'send',ok:()=>S.carry==='work'},
+ {t:'นำชิ้นงานไปส่งที่โต๊ะตรวจงาน',at:'table',p:()=>'โต๊ะอยู่ด้านขวาของโรงงาน ตามวงแหวนสีเหลือง',ok:()=>false}
+];
+const okV=v=>v>=J().vc[0]&&v<=J().vc[1];
+function check(){ // วัดชิ้นงานจริงเทียบแบบ
+ let e0=S.prof.findIndex(r=>r>.5);if(e0<0)e0=0;let a=e0;
+ return J().sec.map((s,k)=>{const nx=(J().sec[k+1]||{d:50}).d,th=(s.d+nx)/4;let i=a;while(i<N&&S.prof[i]<=th)i++;
+  const b=Math.min(N-1,e0+Math.round(s.l/DS)),p=Math.round(a+(b-a)*.2),q=Math.round(a+(b-a)*.8);let m=0,w=0,r=0,c=0;
+  for(let n=p;n<=q;n++){const d=S.prof[n]*2;m+=d;w=Math.max(w,Math.abs(d-s.d));r+=S.ra[n]<0?12.5:S.ra[n];c++}
+  a=b+1;return{d:m/c,dev:w,l:Math.max(0,(i-e0-1)*DS),ra:r/c,s}})}
+const near=()=>check().every(c=>Math.abs(c.d-c.s.d)<=.1&&Math.abs(c.l-c.s.l)<=1);
+
+// ---------- การตัดเฉือน ----------
+const edge=(x,st,i)=>x/2+(st-i*DS)*.6; // คมมีด: ด้านซ้ายตั้งฉาก ด้านขวาลาดหลบ
+function bite(x,z){const st=-z;let m=0;if(!S.mounted||st<0)return 0;for(let i=Math.min(N-1,Math.floor(st/DS+1e-6)),c=0;i>=0&&c<32;i--,c++)m=Math.max(m,S.prof[i]-edge(x,st,i));return m}
+let frameVol=0;
+function carve(x,z,f){const st=-z;if(!S.mounted||st<0)return;const df=force*4e-5;
+ for(let i=Math.min(N-1,Math.floor(st/DS+1e-6)),c=0;i>=0&&c<32;i--,c++){const e=Math.max(0,edge(x,st,i)+df),r=S.prof[i];
+  if(r>e){frameVol+=Math.PI*(r*r-e*e)*DS;S.prof[i]=e;dirty=true;
+   if(r-e>.02){const v=vcAt(r*2,rpm),lo=J().vc[0];S.ra[i]=Math.min(12.5,f*f*39+.3+(v<lo?2.2*(lo/Math.max(v,5)-1):0)+(force>FMAX*.8?2:0));S.last={x:S.x,i};if(z<-1&&x<50)S.cutLen=Math.max(S.cutLen,st);if(!okV(v)&&v<lo*.8&&st>12)S.vcBad=true}}}}
+function snap(){S.broken=true;S.auto=false;S.x=Math.min(160,S.x+12);pen('brk',10,'เม็ดมีดแตก: กินลึกหรือป้อนเร็วเกินไป กดเปลี่ยนเม็ดมีด');thud()}
+function move(dx,dz,dt,ts=1){ // เลื่อนมีดทีละช่วงสั้น
+ const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.2)),f=rpm>20?Math.abs(dz||dx/2)/dt/ts/(rpm/60):0;
+ for(let k=0;k<n;k++){let x=Math.min(160,Math.max(0,S.x+dx/n)),z=Math.min(60,S.z+dz/n);
+  if(S.zset&&S.lim&&dz<0){const lz=-S.lim-S.oz;if(S.z>=lz-1e-6&&z<lz){z=lz;if(S.auto){S.auto=false;toast('แคร่ถึงตัวหยุดแล้ว')}}}
+  if(z<-99){if(rpm>20){accident('มีดชนหัวจับ','หัวจับที่หมุนอยู่ฟาดกับป้อมมีด ใช้ตัวหยุดแคร่ทุกครั้งเมื่อกลึงเข้าใกล้หัวจับ');return}z=-99}
+  const b=bite(x,z),o=bite(S.x,S.z);
+  if(b>.08&&b>o+1e-4&&(rpm<20||S.broken)){if(Math.abs(dx+dz)/dt>8&&!S.broken)snap();else toast(S.broken?'เม็ดมีดแตกอยู่ เปลี่ยนก่อน':'งานยังไม่หมุน มีดกดชิ้นงานอยู่',true);S.auto=false;return}
+  S.x=x;S.z=z;
+  if(rpm>=20&&!S.broken&&!(dz>0&&b<.06))carve(x,z,f)}}
+
+// ---------- คำสั่ง ----------
+function start(){if(S.dead||S.on)return;
+ if(S.key){S.on=true;S.flying=true;setTimeout(()=>accident('ประแจหัวจับปลิว','คุณเดินเครื่องทั้งที่ประแจยังคาอยู่ ในโรงงานจริงกรณีนี้ทำให้บาดเจ็บสาหัสได้ กฎคือ “มือปล่อยประแจเมื่อประแจออกจากหัวจับแล้วเท่านั้น”'),1100);return}
+ if(!S.mounted){toast('ยังไม่ได้จับชิ้นงาน');return}
+ if(!S.ppe)pen('ppe',10,'เดินเครื่องโดยไม่ใส่แว่นนิรภัย');
+ if(bite(S.x,S.z)>.08){toast('มีดแตะงานอยู่ ถอยมีดก่อนเดินเครื่อง',true);return}
+ S.on=true;ui()}
+function stop(){S.on=false;S.auto=false;ui()}
+function accident(h,p){if(S.dead)return;S.dead=true;S.on=false;S.auto=false;thud();show(`<h2>อุบัติเหตุ: ${h}</h2><p>${p}</p><div class="btns"><button class="pri" data-a="re">เริ่มงานใหม่</button></div>`)}
+function show(h){$('card').firstElementChild.innerHTML=h;$('card').className='on';$('card').querySelector('button')?.focus()}
+const hide=()=>{$('card').className='';SHOP.leave()};
+function drawing(){const X=s=>480-s*4.2,Y=r=>95-r*2.6;let up='',dn='';S.prof.forEach((r,i)=>{if(i%2)return;up+=` ${X(i*DS)},${Y(r)}`;dn=` ${X(i*DS)},${Y(-r)}`+dn});
+ let a=0,t='';J().sec.forEach(s=>{const y=s.d/2;t+=`<path d="M${X(a)} ${Y(y)}H${X(s.l)}M${X(a)} ${Y(-y)}H${X(s.l)}" stroke="#d02020" stroke-width="2" stroke-dasharray="7 4"/><text x="${(X(a)+X(s.l))/2}" y="${Y(-25)+20}" text-anchor="middle" fill="#d02020" font-size="15" font-weight="600">Ø${s.d}</text>`;a=s.l});
+ return`<svg viewBox="0 0 520 190" role="img" aria-label="รูปด้านข้างชิ้นงานเทียบแบบ"><rect x="10" y="12" width="50" height="166" fill="#2f6ea5"/><polygon points="${up} ${dn}" fill="#c3ccd3" stroke="#14191d"/><path d="M4 95H512" stroke="#14191d" stroke-dasharray="16 4 3 4"/>${t}</svg>`}
+function measure(){if(!S.mounted)return toast('ยังไม่มีชิ้นงานให้วัด');
+ if(S.on||rpm>5){pen('hot',10,'ห้ามวัดขณะชิ้นงานหมุน หยุดเครื่องก่อน');return}
+ const i=S.last?Math.max(0,S.last.i-3):20,d=Math.round(S.prof[i]*200)/100;if(S.last)S.meas={d,x:S.last.x};
+ show(`<h2>ผลการวัด</h2><p>เส้นประแดงคือขนาดตามแบบ</p>${drawing()}<dl><dt>Ø ตรงที่กลึงล่าสุด</dt><dd>${f2(d)} มม.</dd>${S.step>10?check().map(c=>`<dt>ช่วง Ø${c.s.d}: ขนาดเฉลี่ย</dt><dd>${f2(c.d)} มม.</dd><dt>ช่วง Ø${c.s.d}: ความยาวถึงบ่า</dt><dd>${c.l>=99?'–':f2(c.l)+' มม.'}</dd><dt>ความหยาบผิว Ra</dt><dd>${c.ra.toFixed(1)} µm</dd>`).join(''):''}</dl><div class="btns"><button class="pri" data-a="ok">กลับไปที่เครื่อง</button></div>`);ui()}
+function setX(){if(!S.meas)return toast('ต้องวัดขนาดก่อน');if(Math.abs(S.x-S.meas.x)>.011)return toast('X ขยับไปจากรอยกลึงแล้ว กลึงผิวใหม่แล้ววัดอีกครั้ง',true);S.ox=S.meas.d-S.x;S.xset=true;toast('ตั้ง X = '+f2(S.meas.d)+' แล้ว');ui()}
+function unload(){if(S.on||rpm>5)return toast('หยุดเครื่องก่อนถอดชิ้นงาน');if(!S.mounted)return toast('ยังไม่มีชิ้นงาน');if(!S.cutLen)return toast('ยังไม่ได้กลึงชิ้นงานเลย');S.mounted=S.key=false;S.carry='work';enter('walk')}
+function send(){
+ const C=check(),n=C.length;let D=0,L=0,R=0;C.forEach(c=>{D+=(c.dev<=.1?40:c.dev<=.25?20:0)/n;const e=Math.abs(c.l-c.s.l);L+=(e<=.5?15:e<=1?8:0)/n;R+=(c.ra<=1.6?15:c.ra<=3.2?10:0)/n});
+ const P=S.pen.reduce((a,p)=>a+p.p,0),sf=Math.max(0,20-P),v=S.vcBad||!S.cutLen?0:10,tot=Math.round(D+L+R+sf+v),dimOK=C.every(c=>c.dev<=.1&&Math.abs(c.l-c.s.l)<=.5),ok=dimOK&&tot>=70,small=C.some(c=>c.d<c.s.d-.1),sr=ok?tot>=90?3:tot>=80?2:1:0,all=ok&&award('lathe',sr);if(ok)SHOP.done('lathe',tot);
+ show(`<h2>${ok?'ผ่าน':'ยังไม่ผ่าน'}: ${tot} คะแนน</h2><p>${ok?'ชิ้นงานอยู่ในพิกัดเผื่อ':small?'กลึงเล็กเกินพิกัด แก้คืนไม่ได้ งานนี้เป็นของเสีย':dimOK?'ขนาดถูกต้อง แต่คะแนนรวมไม่ถึง 70':'ขนาดยังไม่เข้าพิกัด นำกลับไปจับที่เครื่องแล้วกลึงต่อได้'}</p>${drawing()}<dl><dt>ขนาด Ø (±0.10)</dt><dd>${Math.round(D)}/40</dd><dt>ความยาว (±0.5)</dt><dd>${Math.round(L)}/15</dd><dt>ผิวงาน Ra ${C.map(c=>c.ra.toFixed(1)).join(', ')} µm</dt><dd>${Math.round(R)}/15</dd><dt>ความเร็วตัด</dt><dd>${v}/10</dd><dt>ความปลอดภัยและการใช้เครื่อง</dt><dd>${sf}/20</dd></dl>${S.pen.length?`<p>หักคะแนน: ${S.pen.map(p=>p.m).join(' / ')}</p>`:''}<div class="btns">${all?CERT:''}${ok?`<p class="stars" style="flex-basis:100%">${starS(sr)}</p><button class="pri" data-a="re">ไปสถานีต่อไป</button>`:''}${ok&&S.job<JOBS.length-1?'<button data-a="next">งานกลึงชิ้นต่อไป</button>':''}${!dimOK&&!small?'<button class="pri" data-a="ok">กลึงต่อ</button>':''}<button data-a="re">ทำงานนี้ใหม่</button></div><p style="font-size:14px;color:var(--dim);margin-top:12px">ค่าตัดเฉือนในเกมเป็นค่าประมาณเพื่อฝึกลำดับงาน ใช้กับเครื่องจริงต้องดูตารางผู้ผลิตมีดและมีครูช่างดูแล</p>`)}
+function reset(j=S.job){const o=S;S=fresh(j);for(const k of['ppe','hat','eye','hasG','gv'])S[k]=o[k];S.px=o.px;S.pz=o.pz;if(cur){cur.close?.();cur=null}rpm=0;force=0;dirty=true;hide();colors?.();ui();view('walk')}
+let colors;
+
+// ---------- หน้าจอควบคุม ----------
+$('job').innerHTML=JOBS.map((j,i)=>`<option value="${i}">${j.n}</option>`).join('');
+$('gear').innerHTML=GEARS.map((g,i)=>`<option value="${i}">${g} rpm</option>`).join('');
+function ui(){while(S.step<STEPS.length-1&&STEPS[S.step].ok())S.step++;
+ const s=STEPS[S.step];setG();const op=S.mode==='op';document.body.classList.toggle('hasg',S.hasG);document.body.classList.toggle('tw',!!cur?.hover);$('glv').textContent=S.gv?'ถอดถุงมือ (G)':'ใส่ถุงมือ (G)';$('glv').ariaPressed=S.gv;for(const c of['walk','op','st'])document.body.classList.toggle(c,S.mode===c);document.querySelectorAll('footer .hint').forEach(e=>e.classList.remove('hint'));$(s.at&&s.at!=='lathe'?'leave':s.b)?.classList.add('hint');
+ $('mount').textContent=S.mounted?'จับงานแล้ว':'จับชิ้นงาน';$('mount').ariaPressed=S.mounted;
+ $('key').textContent=S.key?'ถอดประแจหัวจับ':'ไม่มีประแจคาอยู่';$('auto').ariaPressed=S.auto;$('fast').ariaPressed=S.fast;$('ins').hidden=!S.broken;
+ $('job').value=S.job;$('gear').value=S.gear;$('feed').value=S.feed;
+ const o=[0,10,...J().sec.map(s=>s.l)];$('lim').innerHTML=o.map(v=>`<option value="${v}">${v?'หยุดที่ '+v:'ไม่ใช้'}</option>`).join('');$('lim').value=S.lim;
+ document.querySelectorAll('#spd button').forEach(b=>b.ariaPressed=b.dataset.s==S.spd)}
+$('leave').onclick=leave;$('act').onclick=act;
+$('mount').onclick=()=>{if(S.mounted)return toast('จับชิ้นงานแล้ว');if(S.carry!=='stock'&&S.carry!=='work')return toast('ยังไม่ได้หยิบชิ้นงานจากชั้นวัสดุ');if(S.carry==='work')S.step=3;S.carry=null;S.mounted=S.key=true;dirty=true;ui()};
+function key(){if(!S.key)return toast('ประแจถูกเก็บแล้ว');if(S.on)return;S.key=false;S.carry='key';ui()}
+$('key').onclick=key;$('go').onclick=start;$('stop').onclick=stop;
+$('gear').onchange=e=>{if(S.on||rpm>5){toast('หยุดเครื่องก่อนเปลี่ยนเกียร์',true);ui();return}S.gear=+e.target.value;ui()};
+$('feed').onchange=e=>S.feed=+e.target.value;$('lim').onchange=e=>S.lim=+e.target.value;
+$('auto').onclick=()=>{if(!S.auto){if(!S.on)return toast('เดินเครื่องก่อนเปิดป้อนอัตโนมัติ');if(S.zset&&S.lim&&S.z+S.oz<=-S.lim+.01)return toast('แคร่อยู่ที่ตัวหยุดแล้ว ถอย Z หรือเปลี่ยนระยะหยุด')}S.auto=!S.auto;ui()};
+$('fast').onclick=()=>{S.fast=!S.fast;ui()};
+$('z0').onclick=()=>{if(!S.last)return toast('มีดยังไม่แตะหน้าชิ้นงาน');S.oz=-S.z;S.zset=true;S.cutLen=0;toast('ตั้ง Z = 0 ที่หน้าชิ้นงานแล้ว');ui()};
+$('meas').onclick=measure;$('x0').onclick=setX;$('send').onclick=unload;$('ins').onclick=()=>{if(S.on||rpm>5)return toast('หยุดเครื่องก่อนเปลี่ยนเม็ดมีด');S.broken=false;toast('เปลี่ยนเม็ดมีดแล้ว');ui()};
+$('re').onclick=()=>cur?openSt(cur):reset();$('glv').onclick=e=>{e.target.blur();glove()};$('map').onclick=e=>{e.target.blur();if(S.on||cur?.busy?.())return toast('หยุดเครื่องก่อนเปิดแผนที่',true);mapCard()};$('job').onchange=e=>{e.target.blur();reset(+e.target.value)};
+$('spd').onclick=e=>{if(e.target.dataset.s){S.spd=+e.target.dataset.s;ui()}};
+$('card').onclick=e=>{const a=e.target.dataset.a,sh=e.target.dataset.sh;if(sh)return SHOP.click(sh);if(a==='ok')hide();if(a==='re')reset();if(a==='next')reset(S.job+1);if(a==='sre'){hide();openSt(cur)}if(a==='sx'){hide();leaveSt(true)}if(a==='cert')cert();if(a==='map')mapCard();const g=e.target.dataset.go;const lf=e.target.dataset.lift;if(lf){hide();tp(...ZONE[lf].to)}if(g){hide();if(cur)leaveSt(true);if(S.mode==='op')enter('walk');P.q=g;const t=ST[g];tp(t.x+1.5,Math.min(t.z+4,42))}};
+const DIR={jx0:[-1,0],jx1:[1,0],jz0:[0,-1],jz1:[0,1]};
+function press(k){if(held[k]||S.dead||$('card').className)return;held[k]=performance.now();const g=JOG[S.spd],[a,b]=DIR[k];if(b&&S.auto){S.auto=false;ui()}move(a*g.tx,b*g.tz,.1)}
+for(const k in DIR){const b=$(k);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(k)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>delete held[k];b.oncontextmenu=e=>e.preventDefault();
+ b.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();e.stopPropagation();press(k)}};b.onkeyup=()=>delete held[k]}
+addEventListener('keyup',e=>{delete HK[e.code];delete HK[{ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'}[e.code]||e.code]});addEventListener('blur',()=>HK={});
+{const f=$('f2'),off=e=>{if(f.k){delete HK[f.k];f.k=null}};f.onpointerdown=e=>{const k=e.target.dataset?.k;if(!k||!cur)return;e.preventDefault();f.setPointerCapture(e.pointerId);f.k=k;HK[k]=performance.now();cur.press?.(k)};f.onpointerup=f.onpointercancel=off;f.oncontextmenu=e=>e.preventDefault();
+ const c=e=>{const c=e.target.dataset?.c;if(!c||!cur)return;e.target.blur();c==='_leave'?leaveSt():cur.cmd(c)};f.onclick=c;$('board').onclick=c;f.onchange=e=>{const k=e.target.dataset.s;if(cur.cmd(k,e.target.value)===false)e.target.value=cur[k];e.target.blur()}}
+const KEYS={KeyW:'jx0',KeyS:'jx1',KeyA:'jz0',KeyD:'jz1',ArrowUp:'jx0',ArrowDown:'jx1',ArrowLeft:'jz0',ArrowRight:'jz1'};
+const WMAP={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'run',ShiftRight:'run'}; // ใช้ e.code เพื่อให้กดได้แม้คีย์บอร์ดเป็นภาษาไทย
+addEventListener('keyup',e=>delete WK[WMAP[e.code]]);addEventListener('blur',()=>{for(const k in WK)delete WK[k]});
+{const j=$('joy'),n=j.firstElementChild,mvj=e=>{const b=j.getBoundingClientRect();let x=(e.clientX-b.left)/b.width*2-1,y=1-(e.clientY-b.top)/b.height*2;const m=Math.max(1,Math.hypot(x,y));go.x=x/m;go.y=y/m;n.style.transform=`translate(${go.x*38}px,${-go.y*38}px)`};let on=false;
+ j.onpointerdown=e=>{on=true;j.setPointerCapture(e.pointerId);mvj(e)};j.onpointermove=e=>on&&mvj(e);j.onpointerup=j.onpointercancel=()=>{on=false;go.x=go.y=0;n.style.transform=''}}
+addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&e.target.tagName!=='INPUT'){const o=['th','en','zp','zh'];setLang(o[(o.indexOf(P.lang||'th')+1)%4],P.gl);save();return}if(e.code==='KeyM'&&!e.repeat&&e.target.tagName!=='INPUT'&&$('ml').offsetParent){mlook();return}if(e.target.tagName==='INPUT'){if(e.key==='Enter'){e.preventDefault();cur?.cmd('ok')}return}if(e.target.tagName==='SELECT')return;
+ if(S.mode==='walk'&&!$('card').className){if(WMAP[e.code]){e.preventDefault();WK[WMAP[e.code]]=1}if(e.code==='KeyE'&&!e.repeat)act();if(e.code==='KeyG'&&!e.repeat)glove();if(e.code==='KeyV'&&!e.repeat)fpv();return}
+ if(S.mode==='st'){if($('card').className){if(e.key==='Escape'&&!S.fin)hide();return}if(e.code==='KeyQ'||e.key==='Escape'){leaveSt();return}if(/^(Key[WASDEOTFGH]|Space|Shift\w+|Digit\d|Arrow\w+)$/.test(e.code)){const c=cur.arrows?e.code:{ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'}[e.code]||e.code;if(!c.startsWith('Shift'))e.preventDefault();if(!HK[c]&&!e.repeat){HK[c]=performance.now();cur.press?.(c)}}return}
+ if(e.code==='KeyQ'&&S.mode==='op'&&!$('card').className){leave();return}
+ if(KEYS[e.code]){e.preventDefault();press(KEYS[e.code])}if(e.key==='Escape'){hide();if(!S.dead)stop();else reset()}});
+addEventListener('keyup',e=>delete held[KEYS[e.code]]);addEventListener('blur',()=>held={});
+
+// ---------- เสียง ----------
+let A=null;$('snd').onclick=()=>{if(A){A.c.close();A=null;$('snd').ariaPressed=false;return}
+ try{const c=new AudioContext(),o=c.createOscillator(),g=c.createGain(),b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const n=c.createBufferSource(),h=c.createGain(),f=c.createBiquadFilter(),lp=c.createBiquadFilter();o.type='sawtooth';lp.frequency.value=260;g.gain.value=h.gain.value=0;n.buffer=b;n.loop=true;f.type='bandpass';f.frequency.value=2600;f.Q.value=.8;o.connect(lp).connect(g).connect(c.destination);n.connect(f).connect(h).connect(c.destination);o.start();n.start();A={c,o,g,h};$('snd').ariaPressed=true}catch{toast('เบราว์เซอร์นี้เปิดเสียงไม่ได้')}};
+function thud(){if(!A)return;const o=A.c.createOscillator(),g=A.c.createGain(),t=A.c.currentTime;o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(40,t+.3);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g).connect(A.c.destination);o.start();o.stop(t+.4)}
+
+// ---------- ตรรกะต่อเฟรม ----------
+let uiT=0;
+function tick(dt){
+ const tgt=S.on?GEARS[S.gear]:0;rpm+=(tgt-rpm)*Math.min(1,dt*(S.on?2.5:4));if(!S.on&&rpm<4)rpm=0;
+ frameVol=0;const ts=S.auto&&S.fast?4:1;
+ if(S.mode==='walk')walk(dt);if(cur&&!S.fin&&!$('card').className)cur.tick(dt,k=>HK[k]?(performance.now()-HK[k])/1000+.001:0);
+ if(!S.dead){if(S.auto&&rpm>20)move(0,-S.feed*rpm/60*dt*ts,dt,ts);
+  const g=JOG[S.spd],now=performance.now();for(const k in held)if(now-held[k]>260)move(DIR[k][0]*g.x*dt,DIR[k][1]*g.z*dt,dt)}
+ const vc=Math.max(5,vcAt(curD(),rpm))*1000/60,F=J().kc*(frameVol/dt/ts)/vc;force+=(F-force)*Math.min(1,dt*5);
+ if(force>FMAX&&!S.broken&&!S.dead){snap();force=0}
+ if(A){const t=A.c.currentTime,[n,F]=cur&&!S.fin?cur.snd():[rpm,force];A.o.frequency.setTargetAtTime(40+n*.09,t,.05);A.g.gain.setTargetAtTime(n>5?.12:0,t,.05);A.h.gain.setTargetAtTime(Math.min(.16,F/6000),t,.05)}
+ if((uiT+=dt)>.08){uiT=0;{if(S.mode==='st'&&cur){setG();$('hud2').innerHTML=cur.hud().map(h=>Array.isArray(h)?`<div>${h[0]}<b>${h[1]}</b></div>`:`<div class="g">${h.l}<i><u style="left:${h.a}%;width:${h.b-h.a}%"></u><em style="left:${Math.max(1,Math.min(99,h.v))}%"></em></i></div>`).join('')}else if(S.mode==='walk')setG();const n=S.mode==='walk'&&near1(),a=n&&n.a(),b=$('act'),t=a?a[0]+' (E)':'';b.hidden=!a;if(b._g!==t){b._g=t;b.textContent=t}}const q=(i,v,c='')=>{const e=$(i);e.lastElementChild.textContent=v;e.className=c};const v=vcAt(curD(),rpm);
+  q('dx',f2(S.x+S.ox)+(S.xset?'':' ?'));q('dz',f2(S.z+S.oz)+(S.zset?'':' ?'));q('dn',Math.round(rpm));q('dv',Math.round(v),rpm>20?(okV(v)?'good':'bad'):'');q('dl',Math.round(force/FMAX*100)+'%',force>FMAX*.75?'bad':'');
+  if(S.step<STEPS.length-1&&STEPS[S.step].ok()||($('auto').ariaPressed==='true')!==S.auto||$('ins').hidden===S.broken)ui()}
+}
+
+// ---------- ฉาก 3 มิติ (1 หน่วย = 100 มม.) ----------
+let view=()=>{},draw=()=>{},mEdge=()=>{};
+// มุมมองตอนเดิน: บุคคลที่ 1 (มองจากตาตัวช่าง) หรือบุคคลที่ 3
+function fpv(){P.fp=!P.fp;save();$('fp').ariaPressed=!!P.fp;K.fpv?.();toast(P.fp?'มุมมองบุคคลที่ 1':'มุมมองบุคคลที่ 3')}$('fp').onclick=fpv;$('fp').ariaPressed=!!P.fp;
+// การ์ดคำแนะนำ: จอสัมผัสหรือจอเล็กเริ่มแบบย่อ แตะเพื่อสลับ
+{const g=$('guide'),ph=navigator.maxTouchPoints>0||matchMedia('(any-pointer:coarse),(max-width:900px),(max-height:520px)').matches,set=()=>{const m=P.gm??ph;g.classList.toggle('mini',m);$('gx').ariaExpanded=!m};g.onclick=()=>{P.gm=!g.classList.contains('mini');save();set();$('gx').blur()};set()}
+function mlook(){P.nml=!P.nml;save();$('ml').ariaPressed=!P.nml;toast(P.nml?'ปิดกล้องตามเมาส์ ลากเมาส์เพื่อหันกล้องแทน':'เปิดกล้องตามเมาส์')}$('ml').onclick=mlook;$('ml').ariaPressed=!P.nml;
+function scene3d(){
+ const cv=$('c'),R=new T.WebGLRenderer({canvas:cv,antialias:true});R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+ K.dark=v=>R.toneMappingExposure=v?.22:1.05;const sc=new T.Scene();sc.background=new T.Color(0xaeb9c0);sc.fog=new T.Fog(0xaeb9c0,60,170);
+ const cam=new T.PerspectiveCamera(38,1,.1,200),AX=11;
+ {const e=new T.Scene();e.background=new T.Color(0x59636b);const p=(x,y,z,w,h,d,i)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:new T.Color(i,i,i)}));m.position.set(x,y,z);e.add(m)};p(0,10,0,3,.2,14,9);p(-7,10,0,2,.2,14,6);p(7,9,4,2,.2,10,6);p(0,0,14,16,5,.2,1.6);p(0,-6,0,30,.2,30,.12);p(-12,2,0,.2,7,3,2.5);const g=new T.PMREMGenerator(R);sc.environment=g.fromScene(e,.03).texture}
+ const M=(c,m=.1,r=.55)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
+ const blue=M(0x2b6496,.15,.42),dark=M(0x252c32,.3,.5),steel=M(0xc4ccd2,.95,.28),grey=M(0x8b969e,.8,.4),black=M(0x15181b,.2,.45),cream=M(0xdfe3e2,.05,.5),red=M(0xd42a2a,.1,.4),green=M(0x17964f,.1,.4),yel=M(0xffc917,.1,.5),gold=M(0xe2b33a,.8,.3);
+ const add=(g,m,x,y,z,p=sc)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
+ const box=(w,h,d,m,x,y,z,p,b=.07)=>{b=Math.min(b,w/4,h/4,d/4);const s=new T.Shape();s.moveTo(-w/2+b,-h/2+b);s.lineTo(w/2-b,-h/2+b);s.lineTo(w/2-b,h/2-b);s.lineTo(-w/2+b,h/2-b);const g=new T.ExtrudeGeometry(s,{depth:d-2*b,bevelThickness:b,bevelSize:b,bevelSegments:2});g.translate(0,0,-d/2+b);return add(g,m,x,y,z,p)};
+ const cyl=(r,l,m,x,y,z,ax='x',p,r2=r,n=40)=>{const g=new T.CylinderGeometry(r2,r,l,n);if(ax==='x')g.rotateZ(-Math.PI/2);if(ax==='z')g.rotateX(Math.PI/2);return add(g,m,x,y,z,p)};
+ const TX=[];K.relang=()=>{for(const[c,f,t]of TX){const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);f(g);t.needsUpdate=true}STN.forEach(t=>{t.dk=null;if(t.mn)t.mn.k=null;if(t.sr)t.sr.k=null;if(t!==cur&&(t.mn||t.sr||t.cv))t.draw(.001)})};
+ const tex=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;I18N.S.hit=false;f(c.getContext('2d'));const t=new T.CanvasTexture(c);if(I18N.S.hit)TX.push([c,f,t]);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
+ MDL.use(T);const S1=(k,x=0,y=0,z=0,ry=0,c,p=sc)=>{const o=MDL.put('s1',k,p,x,y,z,c&&MDL.tint('s1',c));o.rotation.y=ry;return o};const wheel=(g,r)=>MDL.put('m1','hw',g).scale.setScalar(r);
+ // แสง
+ sc.add(new T.HemisphereLight(0xffffff,0x5a6066,.55));const sun=new T.DirectionalLight(0xfff4e2,2.3);sun.position.set(9,27,15);sun.target.position.set(1,8,0);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,far:60});sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sc.add(sun,sun.target);
+ // ห้อง
+ let lift=0;const LB=(t,x,y,z)=>{const m=new T.Sprite(new T.SpriteMaterial({sizeAttenuation:false,map:tex(512,112,g=>{g.fillStyle='#14191d';g.beginPath();g.roundRect(4,4,504,104,22);g.fill();g.fillStyle='#fff';g.textAlign='center';g.font='600 52px "IBM Plex Sans Thai",sans-serif';g.fillText(t,256,74)})}));m.position.set(x,y,z);m.scale.set(.15,.033,1);sc.add(m);return m};
+ box(70,34,.4,M(0xd9dedd,0,.9),0,17,-9,sc,.01);box(70,7,.1,M(0x2f6ea5,0,.8),0,3.5,-8.75,sc,.01);box(.4,34,40,M(0xcdd4d6,0,.9),-24,17,6,sc,.01);
+ // แผงเครื่องมือ
+ box(13,7,.2,M(0x39444c,0,.8),4,16.5,-8.6);
+ [8,10,12,13,14,17,19,22,24].forEach((n,i)=>MDL.put('t5','w'+n,sc,-1.6+i*.72,18.9-(52+n*9)*.0066,-8.42));['Ball-peen hammer','Combination pliers','Long-nose pliers','Hacksaw'].forEach((k,i)=>MDL.put('t5',k,sc,5.6+i*1.45,17.3,-8.38).scale.setScalar(.85));['Slotted screwdriver','Phillips screwdriver','Hex key / Allen key','Flat file','Adjustable wrench','Socket and ratchet','Pipe wrench'].forEach((k,i)=>MDL.put('t5',k,sc,-1.3+i*1.6,14.7,-8.38).scale.setScalar(.75));
+ {const s=add(new T.PlaneGeometry(7,1.9),new T.MeshStandardMaterial({roughness:.7,map:tex(700,190,g=>{g.fillStyle='#ffc917';g.fillRect(0,0,700,190);g.fillStyle='#14191d';g.textAlign='center';g.font='700 62px "IBM Plex Sans Thai",sans-serif';g.fillText('ใส่หมวกและแว่นทุกครั้ง',350,85);g.font='500 38px "IBM Plex Sans Thai",sans-serif';g.fillText('ถอดถุงมือก่อนใช้เครื่องหมุน',350,148)})}),4,22,-8.6);s.castShadow=false}
+ // ชั้นวาง
+ S1('shelf',-15,0,-6.75);
+ // ผนังหน้าและขวา (เห็นเฉพาะด้านใน กล้องจึงมองทะลุจากนอกห้องได้)
+ for(const[w,x,z,ry]of[[55,156,18.5,-Math.PI/2],[131,41,149.7,Math.PI],[104,106.2,98,-Math.PI/2]])for(const[h,y,c]of[[34,17,0xd3d9da],[7,3.5,0x2f6ea5]]){const m=new T.Mesh(new T.PlaneGeometry(w,h),M(c,0,.9));m.position.set(x,y,z);m.rotation.y=ry;if(h===7)m.translateZ(.05);sc.add(m)}
+ // ตู้อุปกรณ์นิรภัย
+ S1('ppe',-22.7,0,8);
+ // รถเข็นเครื่องมือ
+ MDL.put('m1','cart',sc,13.5,0,1);
+ const keyC=new T.Group();keyC.position.set(13.3,7.75,1.3);keyC.rotation.y=.4;sc.add(keyC);cyl(.1,1.5,steel,0,0,0,'x',keyC);cyl(.07,1.4,steel,.75,0,0,'z',keyC);
+ // โต๊ะตรวจงานและโต๊ะช่าง
+ MDL.put('m1','measure',sc,18,.35,9.2).scale.set(.8,1,.8);{const o=MDL.put('m1','tapbench',sc,22.6,0,-3.4);o.rotation.y=-Math.PI/2;o.scale.set(.92,1,.75)}
+ for(const k in ST){if(ST[k].lab){ST[k].lb=LB(ST[k].n,...ST[k].lab);continue}const h={ppe:16,rack:15,lathe:16.4,cart:10.4,table:13.4}[k],o={ppe:[-21.5,8],rack:[-15,-6],lathe:[-4.6,1],cart:[13.5,1],table:[18,9.2]}[k];ST[k].lb=LB(ST[k].n,o[0],h,o[1])}
+ const ring=new T.Mesh(new T.RingGeometry(1.5,2,48),new T.MeshBasicMaterial({color:0xffc917,transparent:true,opacity:.95,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.06;sc.add(ring);
+ const arw=add(new T.ConeGeometry(.7,1.5,4),yel,0,0,0);arw.rotation.x=Math.PI;
+ // ตัวช่าง: ข้อต่อเป็น Group เพื่อแกว่งแขนขา
+ const man=new T.Group();man.scale.setScalar(.88);sc.add(man);const suit=M(0x23405e,0,.85),skin=M(0xc98f66,0,.7),boot=M(0x1c1916,.1,.6),cap=(r,l,m,x,y,z,p)=>add(new T.CapsuleGeometry(r,l,6,18),m,x,y,z,p),grp=(x,y,z,p)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
+ MDL.use(T);const mM=MDL.mats('man'),mp=(k,p)=>MDL.part('man',k,p,mM);K.hatC=c=>mM.hat.color.setHex(c); // ตัวละครปั้นใน Blender (technician.blend)
+ const hands=[],bod=grp(0,8.3,0,man),head=grp(0,6.65,0,bod);mp('body',bod);mp('head',head);const hat=mp('hat',head),spec=mp('spec',head);
+ const leg=[-1,1].map(q=>{const h=grp(q*.58,8.3,0,man),k=grp(0,-3.8,0,h);h.scale.x=q;mp('thigh',h);mp('shin',k);return{h,k}});
+ const arm=[-1,1].map(q=>{const h=grp(q*1.62,4.75,0,bod),k=grp(0,-2.5,0,h);h.rotation.z=q*.1;h.scale.x=q;mp('uarm',h);mp('farm',k);hands.push([mp('hand',k),mp('glove',k)]);return{h,k}});
+ const hold=grp(0,-2.4,.2,arm[1].k),hStock=cyl(.25,1.6,steel,0,0,.2,'x',hold),hKey=grp(0,0,.2,hold);cyl(.09,1.5,steel,0,0,.4,'z',hKey);cyl(.06,1.3,steel,0,0,-.3,'x',hKey);let ph=0,sw=0;
+ yaw=()=>G.a;turn=d=>{G.a-=d};
+
+ // ---------- ตึก: ส่วนต่อชั้น 1, ชั้น 2 และลานหน้าตึก ----------
+ const tile=tex(512,512,g=>{g.fillStyle='#7f8a90';g.fillRect(0,0,512,512);for(let i=0;i<2500;i++){g.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},.05)`;g.fillRect(Math.random()*512,Math.random()*512,3,3)}g.strokeStyle='#646f76';g.lineWidth=3;for(let i=0;i<=512;i+=128){g.strokeRect(i,-5,.1,522);g.strokeRect(-5,i,522,.1)}});tile.wrapS=tile.wrapT=T.RepeatWrapping;
+ const slab=(w,d,x,z,c)=>{const t=tile.clone();t.needsUpdate=true;t.repeat.set(w/35,d/25);const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({map:c?null:t,color:c||0xffffff,roughness:.75}));m.rotation.x=-Math.PI/2;m.position.set(x,c?-.02:0,z);m.receiveShadow=true;sc.add(m);return m};
+ const wallM=M(0xd9dedd,0,.9),glass=new T.MeshStandardMaterial({color:0xa9d8ee,roughness:.08,metalness:.3,emissive:0x5fa4c4,emissiveIntensity:.35});
+ box(244,34,.4,wallM,919,17,-9,sc,.01);box(.4,34,70,wallM,800,17,21,sc,.01);box(236,34,.4,wallM,1315,17,-9,sc,.01);box(.4,34,70,wallM,1200,17,21,sc,.01);box(125,34,.4,wallM,97.5,17,-9,sc,.01);box(218,34,.4,wallM,506,17,-9,sc,.01);box(.4,34,70,wallM,400,17,21,sc,.01);box(.4,34,125,wallM,-24,17,88.5,sc,.01);
+ const band=M(0xe0962b,0,.8);box(121,7,.1,M(0x2f6ea5,0,.8),95.5,3.5,-8.75,sc,.01);box(214,7,.1,band,506,3.5,-8.75,sc,.01);const band3=M(0x8c2f39,0,.8);box(240,7,.1,band3,919,3.5,-8.75,sc,.01);box(204,34,.4,wallM,1699,17,-9,sc,.01);box(.4,34,70,wallM,1600,17,21,sc,.01);const band5=M(0x5b6b78,0,.8);box(200,7,.1,band5,1699,3.5,-8.75,sc,.01);const band6=M(0x3b3f8c,0,.8);box(308,34,.4,wallM,2151,17,-9,sc,.01);box(.4,34,70,wallM,2000,17,21,sc,.01);box(304,7,.1,band6,2152,3.5,-8.75,sc,.01);const band4=M(0x1c7c7d,0,.8);box(232,7,.1,band4,1315,3.5,-8.75,sc,.01);
+ for(const[w,x,z,ry,C3]of[[218,506,46,Math.PI,0xe0962b],[120,612,0,-Math.PI/2,0xe0962b],[244,919,46,Math.PI,0x8c2f39],[120,1040,0,-Math.PI/2,0x8c2f39],[236,1315,46,Math.PI,0x1c7c7d],[120,1430,0,-Math.PI/2,0x1c7c7d],[204,1699,46,Math.PI,0x5b6b78],[120,1796,0,-Math.PI/2,0x5b6b78],[308,2151,46,Math.PI,0x3b3f8c],[120,2304,0,-Math.PI/2,0x3b3f8c]])for(const[h,y,c]of[[34,17,0xd3d9da],[7,3.5,C3]]){const m=new T.Mesh(new T.PlaneGeometry(w,h),M(c,0,.9));m.position.set(x,y,z);m.rotation.y=ry;if(h===7)m.translateZ(.05);sc.add(m)}
+ const win=(x,y,w=7,h=7,z=-8.7)=>{S1('win',x,y,z).scale.set(w/7,h/7,1)};
+ // ผนังกั้นเตี้ยระหว่างสถานี + ป้ายใหญ่
+ for(const x of[28,69,111,443,485,527,569,847,890,936,984,1248,1292,1336,1380,2043,2085,2127,2170,2214,2258]){S1('partn',x,0,.6,0,{pan:x>1900?0x3b3f8c:x>1100?0x1c7c7d:x>700?0x8c2f39:x>300?0xe0962b:0x2f6ea5});WALL.push([x-.4,-9,x+.4,10.2,8.6])}
+ STN.forEach(t=>{const i=ORDER.indexOf(t.id)+1,q=add(new T.PlaneGeometry(13,4),new T.MeshStandardMaterial({roughness:.8,map:tex(910,280,g=>{g.fillStyle=['','#1f4e79','#a85f0c','#8c2f39','#15605f','#435a22','#3b3f8c','#1f4e79'][t.fl];g.fillRect(0,0,910,280);g.fillStyle='#fff';g.font='700 210px "IBM Plex Sans Thai",sans-serif';g.textAlign='center';g.fillText(i,110,215,190);g.textAlign='left';g.font='700 88px "IBM Plex Sans Thai",sans-serif';g.fillText(t.n,215,130);g.font='500 48px "IBM Plex Sans Thai",sans-serif';g.fillText(t.sign,215,215)})}),t.x,t.fl>4?26:24,-8.7);q.castShadow=false;if(t.cr){q.position.set(t.x,42,-60.4);q.scale.setScalar(2.4)}else if(t.yard||t.id==='fork'){q.position.z=148.9;q.position.y=30;q.scale.setScalar(1.7);q.rotation.y=Math.PI}else for(const q of[-15,-6,6,15])win(t.x+q,15.5);
+  const g=new T.Group();g.position.set(t.x,0,t.z);sc.add(g);t.g=g;
+  const m={blue,dark,steel,grey,black,cream,red,green,yel,gold};t.build(g,{T,box,cyl,grp:(x,y,z,p)=>{const k=new T.Group();k.position.set(x,y,z);p.add(k);return k},m,mat:M,tex,add,wheel:(...a)=>wheel(...a)});t.init();t.draw(.01)});K.board('');K.dark(false);
+ // ประตูและลิฟต์ที่ผนังซ้าย
+ const liftD=x=>S1('liftd',x,0,31);liftD(-23.7);liftD(400.4);liftD(800.4);liftD(1200.4);liftD(1600.4);liftD(2000.4);
+ for(const[x,q]of[[155.6,-1],[2402.2,1]]){S1('shutter',x,0,33,q<0?Math.PI:0);const o=add(new T.PlaneGeometry(12,3),new T.MeshStandardMaterial({roughness:.7,map:tex(840,210,g=>{g.fillStyle='#ffc917';g.fillRect(0,0,840,210);g.fillStyle='#14191d';g.textAlign='center';g.font='700 120px "IBM Plex Sans Thai",sans-serif';g.fillText(q<0?'ลานเครน →':'← เข้าอาคาร',420,148,800)})}),x+q*.5,24.6,33);o.rotation.y=q*Math.PI/2;o.castShadow=false}
+ {const[a,b]=window.CRX,c=(a+b)/2,w=b-a;for(const[W,x,z,ry]of[[w,c,-61,0],[110,a,-6,Math.PI/2],[110,b,-6,-Math.PI/2]])for(const[h,y,k]of[[92,46,0xd3d9da],[8,4,0x2f6ea5]]){const m=new T.Mesh(new T.PlaneGeometry(W,h),M(k,0,.9));m.position.set(x,y,z);m.rotation.y=ry;if(h===8)m.translateZ(.08);sc.add(m)}for(let x=a+30;x<b;x+=60)win(x,70,26,10,-60.8)}
+ S1('edoor',-23.7,0,17);
+ // ลานหน้าตึก
+ {const X=-400;slab(150,90,X,20,0x7fa564);slab(16,40,X,12);slab(150,14,X,34,0x4a5258).position.y=.03;for(let i=-6;i<7;i++){const l=slab(5,.4,X+i*11,34,0xffffff);l.position.y=.07}
+  S1('bldg',X);
+  for(let f=0;f<5;f++)for(let i=0;i<3;i++)for(const q of[-1,1])win(X+q*(16.5+i*6.8),9.5+f*18.5,4.8,8.5,-9.8);win(X,32,14,6,-9);win(X,46,14,8,-9);win(X,64,14,8,-9);win(X,82,14,8,-9);
+  S1('maindoor',X,0,-9);
+  const sg=add(new T.PlaneGeometry(17,4.2),new T.MeshStandardMaterial({roughness:.6,map:tex(1020,252,g=>{g.fillStyle='#ffc917';g.fillRect(0,0,1020,252);g.fillStyle='#14191d';g.textAlign='center';g.font='700 150px "IBM Plex Sans Thai",sans-serif';g.fillText('ตึกช่าง',510,150);g.font='600 50px "IBM Plex Sans Thai",sans-serif';g.fillText('เวิร์กช็อป 42 สถานี',510,222)})}),X,25.2,-8.9);sg.castShadow=false;
+  for(const[x,z,k]of[[-22,4,1],[-13,-3,.8],[14,-2,.85],[23,5,1.05],[-30,-4,1.1],[31,-3,1]]){S1(x*7%2?'tree1':'tree2',X+x,0,z,x).scale.setScalar(k*1.05);if(z>-6.5)WALL.push([X+x-.7,z-.7,X+x+.7,z+.7,0])}
+  for(const q of[-1,1]){S1('planter',X+q*12,0,9);S1('bench',X+q*20,0,13,q>0?-.5:.5);S1('lampp',X+q*28,0,26,Math.PI).scale.setScalar(1.15);WALL.push([X+q*20-3.6,11,X+q*20+3.6,15,0],[X+q*28-.8,25,X+q*28+.8,27,0]);WALL.push([X+q*12-3,7.8,X+q*12+3,10.2,0])}}
+ // ---------- เพดาน (มองทะลุได้จากด้านบน) และอุปกรณ์ดับเพลิงทุกชั้น ----------
+ {const ct=tex(512,512,g=>{g.fillStyle='#dfe3e2';g.fillRect(0,0,512,512);for(let i=0;i<900;i++){g.fillStyle='rgba(60,70,76,.10)';g.fillRect(Math.random()*512,Math.random()*512,2,2)}g.strokeStyle='#b4bcc0';g.lineWidth=7;g.strokeRect(0,0,512,512);g.beginPath();g.moveTo(256,0);g.lineTo(256,512);g.stroke()});ct.wrapS=ct.wrapT=T.RepeatWrapping;const lt=new T.MeshBasicMaterial({color:0xfffaf0,toneMapped:false});
+  for(const[a,b,z1]of[[-24,156,41],[400,615,46],[800,1041,46],[1200,1433,46],[1600,1797,46],[2000,2304,46]]){const w=b-a,d=z1+9,t=ct.clone();t.needsUpdate=true;t.repeat.set(w/12,d/6);const c=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:t,color:0xc4cac9}));c.rotation.x=Math.PI/2;c.position.set(a+w/2,33.9,z1-d/2);sc.add(c);
+   const n=Math.floor(w/24),L=new T.InstancedMesh(new T.PlaneGeometry(12,2.2),lt,n*2),o=new T.Object3D();o.rotation.x=Math.PI/2;for(let i=0;i<n*2;i++){o.position.set(a+12+(i>>1)*24,33.84,i%2?33:12);o.updateMatrix();L.setMatrixAt(i,o.matrix)}L.frustumCulled=false;sc.add(L)}
+  for(const x of[-23.8,400.2,800.2,1200.2,1600.2,2000.2]){S1('exit',x,22.9,31);S1('elight',x,22.6,36.4);S1('hosecab',x,0,x<0?38:40.4);S1('alarm',x,0,22.75)}
+  for(const x of[69,111,443,527,847,936,1292,1380,2043,2127,2214])S1('extw',x,.2,10.42);for(const x of[1643.5,1735])S1('exts',x,0,1.5);S1('exts',148,0,24.5);S1('exts',2422,0,26);WALL.push([146.8,23.3,149.2,25.7,1],[1642.3,.3,1644.7,2.7,1],[1733.8,.3,1736.2,2.7,1]);
+  const fl=tex(300,110,g=>{g.fillStyle='#d0201c';g.fillRect(0,0,300,110);g.fillStyle='#fff';g.textAlign='center';g.font='700 46px "IBM Plex Sans Thai",sans-serif';g.fillText('สายฉีดน้ำดับเพลิง',150,70,280)}),fm=new T.MeshStandardMaterial({map:fl,roughness:.5});for(const x of[-23.8,400.2,800.2,1200.2,1600.2,2000.2]){const o=new T.Mesh(new T.PlaneGeometry(5.6,2.05),fm);o.position.set(x+.1,11.6,x<0?38:40.4);o.rotation.y=Math.PI/2;sc.add(o)}}
+ const SG=window.makeSigns({T,sc,tex,add,box,M,m:{dark}});WALL.push(...SG.walls);
+ window.makeFloor({SG,T,sc,tex,add,box,cyl,M,WALL,STN,ORDER,ST,m:{dark,yel}});
+ SHOP.build({T,sc,box,cyl,add,tex,M,LB,grp,m:{blue,dark,steel,grey,black,cream,red,green,yel,gold}});
+ // ประกายไฟ/เศษของสถานี
+ const SN=220,sg2=new T.InstancedMesh(new T.BoxGeometry(.035,.035,.1),new T.MeshBasicMaterial({color:0xffffff,toneMapped:false}),SN),sp=[],so=new T.Object3D(),scol=new T.Color(),wp=new T.Vector3();sg2.frustumCulled=false;sc.add(sg2);for(let i=0;i<SN;i++){sp.push({t:9,p:new T.Vector3(0,-9,0),v:new T.Vector3()});sg2.setColorAt(i,scol)}let sn=0;
+ K.spark=(g,p,c,n,f,dir=0)=>{for(let i=0;i<n;i++){const k=sn++%SN,o=sp[k];o.t=0;o.p.set(p[0]+g.position.x,p[1],p[2]+g.position.z);o.v.set((Math.random()-.5)*f*1.4,dir<0?-Math.random()*f*1.6:Math.random()*f,(Math.random()-.2)*f);sg2.setColorAt(k,scol.set(c));sg2.instanceColor.needsUpdate=true}};
+ const spk=dt=>{sp.forEach((o,i)=>{o.t+=dt;if(o.t<.9){o.v.y-=7*dt;o.p.addScaledVector(o.v,dt)}else o.p.y=-9;so.position.copy(o.p);so.lookAt(wp.copy(o.p).add(o.v));so.scale.setScalar(Math.max(.01,1-o.t));so.updateMatrix();sg2.setMatrixAt(i,so.matrix)});sg2.instanceMatrix.needsUpdate=true};
+ // ฐานและแท่นเครื่อง
+ MDL.put('m1','lathe',sc);
+ const bGo=cyl(.27,.24,green,-3.3,12.05,1.9,'z'),bSt=cyl(.38,.3,red,-3.3,11.15,1.92,'z');cyl(.5,.08,yel,-3.3,11.15,1.8,'z');bGo.userData.f=start;bSt.userData.f=stop;
+ add(new T.PlaneGeometry(2,1),new T.MeshStandardMaterial({roughness:.5,map:tex(400,200,g=>{g.fillStyle='#20272d';g.fillRect(0,0,400,200);g.fillStyle='#fff';g.font='700 60px "IBM Plex Sans Thai",sans-serif';g.textAlign='center';g.fillText('L-100',200,85);g.font='500 34px "IBM Plex Sans Thai",sans-serif';g.fillText('เครื่องกลึงฝึกหัด',200,145)})}),-5.25,10.6,1.82);
+ // ฉากกันเศษและโคมไฟ
+ 
+ // หัวจับ
+ const chuck=new T.Group();chuck.position.set(0,AX,0);sc.add(chuck);MDL.put('m1','chuck',chuck);
+ const keyG=new T.Group();chuck.add(keyG);MDL.put('m1','key',keyG);keyG.traverse(o=>o.userData.f=key);
+ // ชิ้นงาน: ผิวอัปเดตตามรัศมีที่ถูกกลึง
+ const SEG=48,RN=N+3,pos=new Float32Array(RN*(SEG+1)*3),nor=new Float32Array(pos.length),col=new Float32Array(pos.length),ix=[];
+ for(let i=0;i<RN-1;i++)for(let j=0;j<SEG;j++){const a=i*(SEG+1)+j,b=a+SEG+1;ix.push(a,a+1,b,b,a+1,b+1)}
+ const wg=new T.BufferGeometry();for(const[k,a]of[['position',pos],['normal',nor],['color',col]])wg.setAttribute(k,new T.BufferAttribute(a,3));wg.setIndex(ix);
+ const wm=new T.MeshStandardMaterial({vertexColors:true,metalness:.88,roughness:.33,side:T.DoubleSide}),work=new T.Mesh(wg,wm);work.castShadow=work.receiveShadow=true;work.frustumCulled=false;chuck.add(work);
+ const cr=new T.Color(),cc=new T.Color(),chips=[];
+ function shape(){cr.set(J().raw);cc.set(J().cut);const P=S.prof;
+  for(let k=0;k<RN;k++){const i=Math.min(N-1,Math.max(0,k-2)),r=k===0?0:P[i]/100,x=k===RN-1?-.4:1-i*DS/100;let nx=1,nr=0;
+   if(k>1){const a=P[Math.max(0,i-1)],b=P[Math.min(N-1,i+1)],s=(b-a)/(2*DS),q=Math.hypot(1,s);nx=-s/q*-1;nr=1/q}
+   const cut=S.ra[i]>=0||k<2,c=cut?cc:cr,v=cut?1-((i*7919)%13)/13*(.05+Math.min(.25,Math.max(0,S.ra[i])*.05)):1;
+   for(let j=0;j<=SEG;j++){const t=j/SEG*Math.PI*2,C=Math.cos(t),Z=Math.sin(t),o=(k*(SEG+1)+j)*3,u=cut?v:v*(.86+.14*Math.sin(j*2.7+i*.11));pos[o]=x;pos[o+1]=C*r;pos[o+2]=Z*r;nor[o]=nx;nor[o+1]=C*nr;nor[o+2]=Z*nr;col[o]=c.r*u;col[o+1]=c.g*u;col[o+2]=c.b*u}}
+  for(const k in wg.attributes)wg.attributes[k].needsUpdate=true}
+ // แคร่ ป้อมมีด
+ const car=new T.Group();sc.add(car);MDL.put('m1','carriage',car);
+ const hz=new T.Group();hz.position.set(.35,8.75,2.5);car.add(hz);wheel(hz,.58);
+ 
+ const cross=new T.Group();car.add(cross);const hx=new T.Group();hx.position.set(.6,9.86,3.2);cross.add(hx);wheel(hx,.36);
+ MDL.put('m1','toolpost',cross);
+ const is=new T.Shape();[[0,0],[.012,-.13],[.13,-.2],[.115,-.069]].forEach((p,i)=>i?is.lineTo(...p):is.moveTo(...p));const ig=new T.ExtrudeGeometry(is,{depth:.05,bevelEnabled:false});ig.rotateX(-Math.PI/2);const insert=add(ig,gold,0,AX-.05,0,cross);
+ // ท้ายแท่น
+ {const g=new T.Group();g.position.set(8.5,AX,0);g.rotation.y=Math.PI/2;sc.add(g);wheel(g,.5)}
+ // เศษกลึง
+ const CN=170,cg=new T.TorusGeometry(.035,.009,4,9,4.6),cm=M(0xffffff,.8,.35),ch=new T.InstancedMesh(cg,cm,CN),d=new T.Object3D();ch.castShadow=true;ch.frustumCulled=false;sc.add(ch);for(let i=0;i<CN;i++)chips.push({t:0,p:new T.Vector3(0,-9,0),v:new T.Vector3(),r:0,s:1});let cn=0,acc=0;
+ colors=()=>{cm.color.set(J().chip);chips.forEach(c=>c.p.set(0,-9,0));fly=0};
+ // กล้อง
+ const V=[{t:[.4,11.4,.2],a:.36,e:.42,r:5.6},{t:[.9,9,0],a:.38,e:.32,r:25},{t:[.8,11,.4],a:0,e:1.45,r:5}];let C={t:new T.Vector3(...V[0].t),a:.5,e:.5,r:12},G={...V[0],t:new T.Vector3(...V[0].t)};
+ view=(i,snap)=>{if(i==='st'){la=null;const v=cur.cam;G={t:new T.Vector3(v.t[0]+cur.x,v.t[1],v.t[2]+cur.z),a:v.a,e:v.e,r:v.r};C.a=Math.atan2(Math.sin(C.a),Math.cos(C.a));return}if(snap){C.t.set(S.px,11.2,S.pz);C.a=0;lift=0;sc.background.set(zone()==='out'?0x9fcfec:0xaeb9c0);sc.fog.color.copy(sc.background)}C.a=Math.atan2(Math.sin(C.a),Math.cos(C.a));if(i==='haz'){const v=SHOP.hazCam();G={...v,t:new T.Vector3(...v.t)};return}if(i==='walk'){G={t:new T.Vector3(S.px,11.2,S.pz),a:K.face?0:C.a,e:P.fp?.04:.3,r:23};K.face=0;return}const v=V[i];G={...v,t:new T.Vector3(...v.t)};document.querySelectorAll('#views button').forEach(b=>b.ariaPressed=b.dataset.v==i)};$('views').onclick=e=>{if(e.target.dataset.v)view(+e.target.dataset.v)};
+ const eLim=(wk,v)=>wk&&P.fp?Math.max(-.95,Math.min(1.02,v)):Math.max(wk?-.1:.02,Math.min(wk?1.1:1.5,v));K.fpv=()=>{if(S.mode==='walk')G.e=C.e=P.fp?.04:.3};
+ const pt=new Map();let mv=0,pd=0;cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);mv=0;pd=0};
+ cv.onpointermove=e=>{const p=pt.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;mv+=Math.abs(dx)+Math.abs(dy);if(dk)return;if(pt.size===1){const wk=S.mode==='walk';G.a-=dx*.006;if(!wk&&!cur?.walk)G.a=Math.max(-1.45,Math.min(1.5,G.a));G.e=eLim(wk,G.e+dy*.006)}else{const[a,b]=[...pt.values()],q=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(pd/q);pd=q}};
+  // กล้องตามเคอร์เซอร์: ตอนเดินหมุนตามการขยับเมาส์ (ชิดขอบจอ = หมุนต่อ), ในรถมองไปทางที่ชี้
+ let mc=null;const mOn=()=>!P.nml&&!$('card').className&&(S.mode==='walk'?!SHOP.insp():S.mode==='st'&&!!cur&&(cur.yard||cur.cr||cur.id==='fork'));const dz=v=>Math.abs(v)<.12?0:(v-Math.sign(v)*.12)/.88;K.mouse=()=>P.nml||!mc&&!mSeen?null:mc?[dz(mc[0]),dz(mc[1])]:[0,0];let mSeen=false;
+ const orb=(da,de)=>{const wk=S.mode==='walk';if(!wk&&!((cur?.yard||cur?.cr)&&cur.vm===1))return;G.a-=da;G.e=eLim(wk,G.e+de)};
+ cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const b=cv.getBoundingClientRect(),n=[(e.clientX-b.left)/b.width*2-1,(e.clientY-b.top)/b.height*2-1];if(!e.buttons&&mc&&mOn())orb((n[0]-mc[0])*b.width/2*.0045,(n[1]-mc[1])*b.height/2*.0035);mc=n;mSeen=true});
+ cv.addEventListener('pointerleave',()=>mc=null);
+ mEdge=dt=>{if(mc&&mOn()&&Math.abs(mc[0])>.8)orb(Math.sign(mc[0])*(Math.abs(mc[0])-.8)*11*dt,0)};
+ K.fog=(a,b)=>{sc.fog.near=a;sc.fog.far=b;cam.far=b>200?340:200};
+ K.beep=()=>{if(!A)return;const o=A.c.createOscillator(),g=A.c.createGain(),t=A.c.currentTime;o.type='square';o.frequency.value=420;g.gain.setValueAtTime(.12,t);g.gain.setValueAtTime(0,t+.15);g.gain.setValueAtTime(.12,t+.25);g.gain.setValueAtTime(0,t+.45);o.connect(g).connect(A.c.destination);o.start();o.stop(t+.5)};K.thud=thud;K.click=()=>{if(!A)return;const o=A.c.createOscillator(),g=A.c.createGain(),t=A.c.currentTime;o.type='square';o.frequency.value=150;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);o.connect(g).connect(A.c.destination);o.start();o.stop(t+.08)};K.cam=(t,a,e,r,s)=>{if(t)G.t.set(...t);if(a!==undefined){G.a=a+Math.round((C.a-a)/(2*Math.PI))*2*Math.PI;G.e=e;G.r=r}if(s){C.t.copy(G.t);C.a=G.a;C.e=G.e;C.r=G.r}la=G.a;le=G.e};let la=null,le=0;K.look=()=>la===null?[0,0]:[G.a-la,G.e-le];K.info=()=>[R.info.render.calls,R.info.render.triangles];K.proj=(x,y,z)=>{const v=new T.Vector3(x,y,z).project(cam),b=cv.getBoundingClientRect();return[b.left+(v.x+1)/2*b.width,b.top+(1-v.y)/2*b.height]};
+ let dk=null;const pl=new T.Plane(new T.Vector3(0,0,1),0),pp=new T.Vector3(),nd=new T.Vector2(),aim=e=>{const b=cv.getBoundingClientRect();rc.setFromCamera(nd.set((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),cam)},hitK=()=>rc.intersectObjects(cur.hits)[0]?.object.userData.k;
+ const live=()=>cur?.hits&&!S.fin&&!$('card').className;
+ cv.addEventListener('pointerdown',e=>{if(!live()||!cur.grab||pt.size>1)return;aim(e);const k=hitK();if(k&&k[0]!=='#'&&cur.grab(k))dk={k,id:e.pointerId,x:e.clientX,y:e.clientY};else if(k&&k[0]!=='#')dk={no:1,id:e.pointerId}});
+ cv.addEventListener('pointermove',e=>{if(!live())return;if(!cur.grab){if(cur.hover&&e.pointerType==='mouse'&&!pt.size){aim(e);const k=hitK();cur.hover(k);cv.style.cursor=k?'pointer':''}return}if(!dk){if(e.pointerType==='mouse'&&!pt.size){aim(e);cv.style.cursor=hitK()?'pointer':''}return}if(dk.no||e.pointerId!==dk.id||Math.hypot(e.clientX-dk.x,e.clientY-dk.y)<6)return;cv.style.cursor='grabbing';aim(e);pl.constant=-(cur.z+cur.Z+.6);if(rc.ray.intersectPlane(pl,pp)){const o=hitK();cur.drag(dk.k,{x:pp.x-cur.x,y:pp.y},o&&o!==dk.k&&o[0]!=='#'?o:null)}});
+ const ptr=(t,e)=>{if(!cur?.ptr||S.fin||$('card').className)return;if(t==='up')return cur.ptr('up');aim(e);const q=rc.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-cur.ply),new T.Vector3());cur.ptr(t,q);if(t==='down')dk={no:1,id:e.pointerId}};cv.addEventListener('pointerdown',e=>{if(pt.size<2)ptr('down',e)});cv.addEventListener('pointermove',e=>ptr('move',e));for(const k of['pointerup','pointercancel'])cv.addEventListener(k,e=>ptr('up',e));
+ const endD=e=>{if(!dk||e.pointerId!==dk.id)return false;const d=dk;dk=null;cv.style.cursor='';if(!cur)return true;if(d.no)return true;cur.undrag();if(e.type!=='pointerup')return true;aim(e);const o=hitK(),far=Math.hypot(e.clientX-d.x,e.clientY-d.y)>=6;if(!far)cur.pick(d.k);else if(o&&o!==d.k&&o[0]!=='#')cur.link(d.k,o);return true};
+ const zoom=k=>G.r=Math.max(1.6,Math.min(30,G.r*k)),rc=new T.Raycaster();
+ cv.onpointerup=cv.onpointercancel=e=>{pt.delete(e.pointerId);pd=0;if(endD(e))return;if(mv<6&&e.type==='pointerup'){const b=cv.getBoundingClientRect();rc.camera=cam;rc.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),cam);const h=rc.intersectObjects(sc.children.filter(o=>o!==ch&&o!==man&&!o.isSprite),true).find(h=>h.object.visible);if(S.mode==='op')h?.object.userData.f?.();if(cur?.hits&&!$('card').className){const k=rc.intersectObjects(cur.hits)[0]?.object.userData.k;if(k)cur.pick(k);else if(cur.cut){const w=rc.intersectObjects(cur.wg.children).find(q=>q.object.userData.w!==undefined);if(w)cur.cut(w.object.userData.w)}}}};
+ cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))},{passive:false});
+ let fov=38;const size=()=>{const w=cv.parentNode.clientWidth,h=cv.parentNode.clientHeight;R.setPixelRatio(Math.min(devicePixelRatio,K.pr||2));R.setSize(w,h,false);cam.aspect=w/h;fov=w<h?52:38;cam.updateProjectionMatrix()};const ro=new ResizeObserver(size);ro.observe(cv.parentNode);size();
+ // เครื่องช้า: ลดความคมก่อน แล้วค่อยปิดเงา
+ K.slow=n=>{K.pr=n>1?1:1.25;if(n>1)sun.castShadow=false;size()};
+ let fly=0;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ draw=dt=>{mEdge(dt);if(dirty){shape();dirty=false}work.visible=S.mounted;
+  chuck.rotation.x+=Math.min(rpm,400)/60*Math.PI*2*dt; // จำกัดรอบที่วาดเพื่อไม่ให้ภาพดูหมุนกลับทาง
+  keyG.visible=S.key;if(S.flying&&S.key){fly+=dt;keyG.position.set(-.72+fly*2,1.35+fly*7-fly*fly*3,fly*9);keyG.rotation.set(fly*14,0,fly*9)}else{if(S.key&&rpm===0)chuck.rotation.x=0;keyG.position.set(-.72,.95,0);keyG.rotation.set(0,.6,0)}
+  car.position.x=1+S.z/100;cross.position.z=S.x/200;hz.rotation.z=S.z*.12;hx.rotation.z=S.x*.6;insert.visible=!S.broken;
+  if(force>8&&!still)acc+=dt*Math.min(70,8+force*.06);while(acc>1){acc--;const c=chips[cn++%CN];c.t=0;c.p.set(car.position.x+.02,AX+.02,cross.position.z);c.v.set(.3+Math.random()*1.1,.8+Math.random()*1.8,.3+Math.random()*1.6);c.r=Math.random()*6;c.s=.6+Math.random()*1.1}
+  chips.forEach((c,i)=>{const flr=8.2;if(c.p.y>flr){c.v.y-=9*dt;c.p.addScaledVector(c.v,dt);c.t+=dt;if(c.p.y<flr)c.p.y=flr}d.position.copy(c.p);d.rotation.set(c.r+c.t*9,c.r*2+c.t*7,0);d.scale.setScalar(c.s);d.updateMatrix();ch.setMatrixAt(i,d.matrix)});ch.instanceMatrix.needsUpdate=true;
+  // ตัวช่างและจุดหมาย
+  const wk=S.mode==='walk',fp=wk&&P.fp&&!SHOP.insp();if(fp)S.dir=C.a+Math.PI;head.visible=!fp;man.visible=!SHOP.insp()&&(wk||C.r>14&&!cur);man.position.set(S.px,0,S.pz);man.rotation.y=S.dir;
+  sw+=((wk&&moving?1:0)-sw)*Math.min(1,dt*9);ph+=dt*(moving>18?11:8);const q=Math.sin(ph)*sw,amp=moving>18?.85:.6,cy=S.carry?1:0;
+  leg.forEach((l,i)=>{const s=i?q:-q,c=(i?1:-1)*Math.cos(ph)*sw;l.h.rotation.x=-s*amp;l.k.rotation.x=.06+Math.max(0,c)*1.05});
+  arm.forEach((a,i)=>{const s=i?-q:q,h=i&&cy||!wk;a.h.rotation.x=h?-.55:-s*amp*.8;a.k.rotation.x=h?-1:-.18-.3*sw;if(fp&&i&&cy){a.h.rotation.x=-1.62-q*.05;a.k.rotation.x=-.5}});
+  man.position.y=Math.abs(Math.cos(ph))*.22*sw-.14*sw;bod.rotation.set(.05*sw,q*.1,0);head.rotation.x=wk?0:.35;spec.visible=S.eye;hat.visible=S.hat;for(const[m,c]of hands){m.visible=!S.gv;c.visible=S.gv}
+  hStock.visible=S.carry==='stock'||S.carry==='work';hKey.visible=S.carry==='key';keyC.visible=S.mounted&&!S.key&&S.carry!=='key'||!S.mounted;
+  {SHOP.frame();const at=goal();ring.visible=arw.visible=wk&&!SHOP.insp();ring.position.x=arw.position.x=at.x;ring.position.z=arw.position.z=at.z;const u=still?0:Math.sin(performance.now()/260);ring.scale.setScalar(1+u*.06);arw.position.y=3.4+u*.3;arw.rotation.y=still?0:performance.now()/700;for(const n in ST)ST[n].lb.visible=wk&&ST[n].lb.position.distanceTo(cam.position)>17&&ST[n].lb.position.distanceTo(cam.position)<85&&Math.hypot(ST[n].x-S.px,ST[n].z-S.pz)>5}
+  const sx=wk?S.px:cur?cur.shx??cur.x:1,sz=wk?S.pz:cur?.shz??0;if(cur)cur.draw(dt);spk(dt);sun.target.position.set(sx,wk?4:8,sz);sun.position.set(sx+8,wk?23:27,sz+15);
+  if(wk&&!SHOP.insp())G.t.set(S.px,11.2,S.pz);const ff=fp?Math.max(62,fov+14):wk?Math.max(50,fov):cur?.fov||fov;STN.forEach(t=>t.walk?.(wk?cam.position:null));cam.fov+=(ff-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix();
+  const k=still?1:Math.min(1,dt*(fp?20:wk?9:6));C.t.lerp(G.t,k);for(const q of['a','e','r'])C[q]+=(G[q]-C[q])*k;const w=C.r*(cam.aspect<1?1.15:1);cam.position.set(C.t.x+Math.sin(C.a)*Math.cos(C.e)*w,C.t.y+Math.sin(C.e)*w,C.t.z+Math.cos(C.a)*Math.cos(C.e)*w);if(fp){const c=Math.cos(C.e),x=-Math.sin(C.a),z=-Math.cos(C.a);cam.position.set(S.px+x*.75,14.6+man.position.y,S.pz+z*.75);cam.lookAt(cam.position.x+x*c,cam.position.y-Math.sin(C.e),cam.position.z+z*c);lift=0;R.render(sc,cam);return}if(wk||cur?.chase){const zn=zone();if(zn!=='out'){cam.position.x=Math.max(ZONE[zn].b[0]-.5,cam.position.x);cam.position.z=Math.max(-8,cam.position.z)};cam.position.y=Math.max(1,cam.position.y);
+   let up=0;for(let t=.1;t<1&&!up;t+=.04){const x=C.t.x+(cam.position.x-C.t.x)*t,y=C.t.y+(cam.position.y-C.t.y)*t,z=C.t.z+(cam.position.z-C.t.z)*t;if(WALL.some(w=>y<w[4]&&x>w[0]&&x<w[2]&&z>w[1]&&z<w[3]))up=8}
+   lift+=(up-lift)*Math.min(1,dt*3);cam.position.y+=lift}cam.lookAt(C.t);R.render(sc,cam)};
+ colors()
+}
+// ---------- เริ่ม ----------
+async function boot(d){if(d?.S?.prof?.length===N&&d.S.mode){S=d.S;S.on=S.auto=false;if(S.ppe&&!S.hat)S.hat=S.eye=S.hasG=true;if(d.P){Object.assign(P,d.P)}}
+ await Promise.race([document.fonts.load('700 40px "IBM Plex Sans Thai"','ก'),new Promise(r=>setTimeout(r,1500))]).catch(()=>{}); // รอฟอนต์ก่อนวาดป้าย
+ try{await MDL.load();scene3d();$('load').remove();if(S.mode==='st')S.mode='walk';view(S.mode==='op'?0:'walk',S.mode!=='op')}catch(e){console.error(e);$('load').textContent=T?'อุปกรณ์นี้เปิดภาพ 3 มิติ (WebGL) ไม่ได้':'โหลดไลบรารี 3 มิติไม่สำเร็จ ลองรีเฟรชหน้า'}
+ dirty=true;ui();let p=performance.now(),lag=16,fr=0,lv=0;const loop=t=>{const dt=Math.min(.05,Math.max(.001,(t-p)/1000));const ms=t-p;p=t;if(!window.latheSim.pause)tick(dt);draw(dt);if(ms<250&&!document.hidden){lag+=(ms-lag)*.03;if(++fr>150&&lag>38&&lv<2){lv++;fr=0;K.slow(lv)}}requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+window.latheSim={WALL,get S(){return S},tick,get draw(){return draw},move,act,enter,ST,STN,P,SHOP,get cur(){return cur},K,HK:()=>HK}; // สำหรับทดสอบจาก console
+const h=window.claude?.hot;h?.snapshot?.(()=>({S,P}));h?.ready?h.ready(boot):boot(h?.data);
+}
+</script>
+</body></html>
